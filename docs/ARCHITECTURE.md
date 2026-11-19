@@ -48,8 +48,21 @@ ViewModels will expose one immutable UI state plus one-off effects.
 
 M2 adds repository implementations, import parsing/validation, transactional
 content writes, book/zekr CRUD and reorder, Arabic-normalized search, and the
-library/book/editor/import Compose flows. Use cases remain thin until the reader
-and scheduler milestones need them.
+library/book/editor/import Compose flows. M3 adds the reader flow:
+
+```text
+ReaderScreen → ReaderViewModel → AudioResolver
+                                   ├── attached SAF URI
+                                   └── AndroidTtsSynthesizer → cacheDir/tts
+                              → PlaybackConnection
+                              → MediaController
+                              → PlaybackService (MediaSessionService + ExoPlayer)
+```
+
+`AudioResolver` enforces attached-audio precedence. TTS is on-device and rejects
+network-only voices. `PlaybackConnection` is a Hilt singleton so playback
+survives reader navigation; the media session keeps the notification and
+external controls alive. See [AUDIO_PLAYBACK.md](AUDIO_PLAYBACK.md).
 
 ## Room v2
 
@@ -100,9 +113,11 @@ searches books and azkar in parallel, and shows both result groups.
 ## Settings
 
 `AppSettings` in `:core:model` contains validated settings: theme, zekr font
-size, tashkeel visibility, default hide level, ASR engine, recording retention,
-notifications, and onboarding completion. `sanitized()` clamps values and is
-covered by unit tests.
+size, tashkeel visibility, default hide level, playback speed, ASR engine,
+recording retention, notifications, and onboarding completion. `sanitized()`
+clamps values (font size 20–48 sp, playback speed 0.5×–2.0×) and is covered by
+unit tests. The reader settings sheet and the Settings screen edit the same
+defaults.
 
 `DataStoreSettingsRepository` maps Preferences keys to `AppSettings`. Unknown or
 invalid enum values fall back to defaults; corrupt/unreadable DataStore files are
@@ -135,7 +150,11 @@ bootstrap preference mirrored for startup.
 - `:core:model`, `:data`, and future pure modules: JUnit4 JVM tests.
 - `:data`: Room in-memory instrumentation tests for CRUD, ordering, search, due
   queries, cascade deletion, and foreign-key enforcement.
-- `:app`: Compose instrumentation test for the navigation shell. RTL layout and\n  Arabic/English switching were also smoke-tested manually on the emulator.
+- `:app`: Compose instrumentation tests for the navigation shell. RTL, Arabic/
+  English switching, TTS, attached audio, media controls, repeat, and reader
+  settings were smoke-tested manually on the emulator.
+- `:domain` and `:core:arabic`: pure JVM tests for `RepeatController`,
+  `TtsCacheKey`, settings validation, and Arabic display stripping.
 - Future: repository/ViewModel tests with coroutine test dispatchers, matcher
   and scheduler simulations, import/backup round-trips, and accessibility/RTL
   checks.
@@ -144,8 +163,12 @@ bootstrap preference mirrored for startup.
 
 - `allowBackup=false` plus excludes for cloud backup and device transfer.
 - Cleartext traffic disabled.
-- No network permission in M1. It will be limited to model download later.
-- The only exported component now is the launcher activity. Future media/Auto
-  components will be exported explicitly and only where required.
+- No network permission in M3. It will be limited to the ASR model download in
+  M5; TTS rejects network-only voices so zekr text is not sent off-device.
+- Exported components: the launcher activity and the media `PlaybackService`
+  (required for system media controls and future Android Auto). The service has
+  no browse library yet and only exposes the active media session.
+- TTS output is cached in app-private `cacheDir`; attached audio keeps a
+  persistable SAF read grant and is never copied or uploaded.
 - ASR, TTS, and file parsing will run off the main thread; transcripts are never
   logged.

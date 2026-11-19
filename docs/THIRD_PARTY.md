@@ -23,9 +23,11 @@ variable font's default weight.
 
 - Material Symbols / Material Icons from `androidx.compose.material:material-icons-extended`
   are distributed under the Apache License 2.0 as part of AndroidX.
-- Jetpack Compose, AndroidX, Room, Hilt, Kotlin, and Kotlin coroutines retain
-  their respective upstream licenses. A consolidated generated notice will be
-  added before release (M9).
+- Jetpack Compose, AndroidX, Room, Hilt, Kotlin, Kotlin coroutines, and Media3
+  retain their respective upstream licenses (Apache 2.0 unless noted upstream).
+  A consolidated generated notice will be added before release (M9).
+- Text-to-speech uses the voice engine installed on the device. No TTS engine,
+  voice data, or model is bundled with the APK.
 
 ## ASR models
 

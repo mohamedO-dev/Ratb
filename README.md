@@ -3,12 +3,14 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 2 complete.** The app now supports books/azkar CRUD,
-> Arabic-aware search, TXT/CSV/JSON import with preview, and a labelled
-> debug-only Hisn al-Muslim sample. It is still not release-ready: the reader,
-> ASR, review scheduling, and full reviewed content are later milestones.
+> **Status: Milestone 3 complete.** The app supports books/azkar CRUD,
+> Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, and
+> an offline reader with attached audio, local Arabic TTS, repeat, speed, media
+> controls, font/tashkeel/hide-level controls, and light/dark/system themes. It
+> is still not release-ready: ASR, review scheduling, Android Auto, and full
+> reviewed content are later milestones.
 
-## What exists in M2
+## What exists in M3
 
 - Kotlin + Jetpack Compose Material 3 app with Today, Library, Stats, and
   Settings destinations.
@@ -29,18 +31,26 @@ Arabic-first, with no accounts, no backend, and no analytics.
 - A **debug-only, unreviewed** 3-zekr Hisn al-Muslim sample from an MIT-licensed
   dataset, seeded once under a stable `bundledKey`. Release builds omit it. See
   [`docs/CONTENT_MANIFEST.md`](docs/CONTENT_MANIFEST.md).
+- Reader pager over a book's azkar, with font size, tashkeel toggle, deterministic
+  hide levels, reveal, night mode, and persistent reader defaults.
+- Audio resolver with attached-audio precedence and on-device TTS. Only local
+  Arabic voices are used; TTS output is cached under app cache with a 200 MB cap.
+- Media3 ExoPlayer + `MediaSessionService` playback, speed 0.5×–2.0×, a tested
+  repeat state machine, media notification, and headset/notification controls.
+- Audio attachment for user books via persistable SAF URI, with broken-file
+  handling and removal.
 - Typed Preferences DataStore settings with validation and reset defaults.
-- Hilt dependency injection, pure JVM modules for domain/arabic/scheduler.
-- JVM tests, Room/migration/import instrumentation tests, and a Compose
-  navigation smoke test; ktlint, detekt, and Android lint are configured.
+- Hilt dependency injection, pure JVM modules for domain/arabic/scheduler/audio.
+- 37 JVM tests, Room/migration/import instrumentation tests, and Compose
+  navigation smoke tests; ktlint, detekt, and Android lint are configured.
 
 ## Modules
 
 ```
 :app                 Compose UI, navigation, Hilt entry points, locale bootstrap
-:domain              Pure Kotlin repository interfaces and domain contracts
+:domain              Pure Kotlin repository interfaces, repeat controller, TTS cache keys
 :core:model          Shared domain models and validated settings defaults
-:core:arabic         Arabic normalization (implemented); full recitation matcher starts M4
+:core:arabic         Arabic normalization and display-only tashkeel stripping
 :core:scheduler      Review scheduler and session planner (starts M7)
 :data                Room, DataStore, importers, repositories, future backup/ASR/audio
 ```
@@ -90,9 +100,10 @@ Instrumentation tests require a connected device or emulator:
 ./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-The app is smoke-tested on an API 36.1 emulator. The Xiaomi Mi 9T / Android 11
-test device is documented, but its M2 run is pending: MIUI returned
-`INSTALL_FAILED_USER_RESTRICTED` and the device later disconnected. Specify
+The app is smoke-tested on an API 36.1 emulator, including TTS, attached audio,
+repeat, media controls, reader settings, and process-restart persistence. The
+Xiaomi Mi 9T / Android 11 test device is documented, but its M2/M3 run remains
+pending: MIUI still returns `INSTALL_FAILED_USER_RESTRICTED`. Specify
 `ANDROID_SERIAL` when both are connected.
 
 ## Privacy and offline behavior
@@ -102,6 +113,10 @@ test device is documented, but its M2 run is pending: MIUI returned
   download in M5; cleartext traffic is disabled.
 - Android backup is disabled; user-controlled JSON backup/restore arrives in M9.
 - Audio recordings and transcripts are not stored by default (M5/M6).
+- TTS uses only local, non-network voices. Synthesized audio stays in app-private
+  cache storage and is never uploaded.
+- The media notification requires Android 13 notification permission; playback
+  itself remains local.
 
 ## Content gate
 
@@ -126,6 +141,7 @@ sample is present; release builds contain no azkar text. See
 - [Content pipeline](docs/CONTENT_PIPELINE.md)
 - [Content manifest](docs/CONTENT_MANIFEST.md)
 - [Import formats](docs/IMPORT_FORMATS.md) (and `docs/import-schema.json`)
+- [Audio playback and TTS](docs/AUDIO_PLAYBACK.md)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Third-party assets](docs/THIRD_PARTY.md)
 - [Implementation plan](PLAN.md)

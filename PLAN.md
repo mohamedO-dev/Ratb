@@ -1,9 +1,10 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Milestones 1–2 complete; awaiting go-ahead for Milestone 3
+**Status:** Milestones 1–3 complete; awaiting go-ahead for Milestone 4
 **Date:** 2026-11-19  
-**App name:** **سبٍح / Sabbeh** (exact spelling from your message; say the word if you meant **سبّح**)  
-**Proposed applicationId:** `com.sabbeh.app` (can change until the first signed release)  
+**App name:** **سبٍح / Sabbeh** (confirmed)
+
+**ApplicationId:** `com.sabbeh.app` (can change until the first signed release)
 **Platform:** Native Android, minSdk 26, compileSdk 37, targetSdk 37; Android Auto deferred
 **Default UI language:** Arabic (RTL), English secondary  
 **Offline-first:** yes — no accounts, no backend, no analytics
@@ -12,13 +13,13 @@
 
 ## TL;DR
 
-- **App:** سبٍح / **Sabbeh** (`com.sabbeh.app` proposed).
+- **App:** سبٍح / **Sabbeh** (`com.sabbeh.app`).
 - Six Gradle modules, MVVM + Clean Architecture, pure `ArabicTextMatcher` and `ReviewScheduler`, Room + DataStore, Media3 + WorkManager, Hilt, Compose Material 3.
 - Nine verified milestones; I stop after each and wait for your go-ahead.
 - **Car reality:** a production Android Auto app here must be a media app. Browsing/playback/repeat/listen-and-repeat are in. In-car microphone capture, automatic grading, and a custom "start review" voice command are **not permitted** for a production build and are descoped. The phone remains the full experience.
 - **Content reality:** حصن المسلم ships only after source/license verification and qualified review (candidate: MIT-licensed `asellam/HisnElMuslim`). Otherwise: importer + small sourced sample, and I tell you first.
 - **ASR reality:** evaluate Vosk (small ~100 MB / large ~318 MB) vs whisper.cpp, then choose with measured WER/latency/memory in `docs/ASR_EVALUATION.md`. Model is downloaded, not bundled.
-- **Decisions needed before M3 / release:** confirm the app-name spelling (**سبٍح** vs **سبّح**), appoint a qualified content reviewer, and choose the car approach when M8 is scheduled (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
+- **Decisions needed before release:** appoint a qualified content reviewer and choose the car approach when M8 is scheduled (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
 
 ---
 
@@ -549,10 +550,27 @@ blocked the test APK with `INSTALL_FAILED_USER_RESTRICTED`.
   attribution; quality gates and commit.
 
 ### M3 — Reader, TTS/audio, repeat counter
-- Reader UI, pager, font size, tashkeel toggle, night mode, hide-level control (UI only).
-- Audio resolver (recorded/TTS cache), TTS voice detection, ExoPlayer, speed, repeat counter, audio attachment.
-- MediaSession + notification basics; tests for cache keys/repeat controller.
-- **Exit:** offline playback of attached audio and TTS; repeat count honored; phone media controls work; commit.
+**Status: complete.** Implemented and verified on an API 36.1 emulator; the
+physical Mi 9T run remains pending because MIUI still rejects the test APK with
+`INSTALL_FAILED_USER_RESTRICTED`.
+
+- Reader pager, font size, tashkeel toggle, night mode, deterministic hide-level
+  control (UI only), persistent defaults, and a reader settings sheet.
+- Audio resolver with attached-audio precedence, on-device Arabic TTS with
+  local-voice enforcement and a 200 MB cache, speed 0.5×–2.0×, repeat counter,
+  and persistable SAF audio attachment.
+- Media3 `MediaSessionService`/ExoPlayer, media notification, audio focus, and
+  headset/notification play-pause.
+- Pure JVM tests for `RepeatController`, `TtsCacheKey`, and Arabic display
+  stripping; reader settings tests.
+- **Verification notes:** emulator checks covered bundled TTS, attached WAV,
+  two-pass repeat, 1.5× speed, notification/headset controls, hide/reveal,
+  tashkeel stripping, theme switching, pager navigation, and attachment
+  persistence after process restart. 37 JVM tests and 11 instrumentation tests
+  pass; ktlint, detekt, lint, debug/release builds pass. Release APK contains no
+  `assets/content/` azkar sample. Physical Mi 9T install remains blocked.
+- **Exit:** offline playback of attached audio and TTS; repeat count honored;
+  phone media controls work; commit.
 
 ### M4 — `ArabicTextMatcher`
 - Normalizer, tokenizer, alignment, scoring, grade mapping, config.
@@ -614,9 +632,9 @@ Decided so far:
 
 1. **App name:** **سبٍح / Sabbeh**. Proposed `applicationId`: `com.sabbeh.app`. Confirm the ID or send your preferred one; it should be unique on Play.
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
-3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED`; see `docs/DEVICE_SETUP.md`. M2 verification used the API 36.1 emulator. Real-device ASR/mic/TTS tests still need a successful install before M3/M5.
+3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED`; see `docs/DEVICE_SETUP.md`. M3 verification also used the API 36.1 emulator. Real-device ASR/mic/TTS tests still need a successful install before M5.
 
-Still needed before M3 / release:
+Still needed before M4 / release:
 
 4. **Car scope (deferred).** Phone work is approved; car work remains deferred. There is no compliant Android Auto way to do in-car mic capture/grading while driving (see §11.2). Choose one when M8 is scheduled:
    - **A (recommended):** ship the media + listen-and-repeat car experience now; phone remains the full product.
@@ -627,7 +645,7 @@ Still needed before M3 / release:
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 
-M1 and M2 are approved and complete. Reply with a go-ahead for M3 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
+M1–M3 are complete. M3 awaits review; reply with a go-ahead for M4 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
 
 ---
 

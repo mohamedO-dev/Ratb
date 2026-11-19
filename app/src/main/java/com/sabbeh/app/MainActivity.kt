@@ -6,8 +6,14 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.ui.SabbehApp
+import com.sabbeh.app.ui.settings.AppSettingsViewModel
 import com.sabbeh.app.ui.theme.SabbehTheme
+import com.sabbeh.core.model.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 
@@ -27,8 +33,19 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            SabbehTheme {
-                SabbehApp()
+            val settingsViewModel: AppSettingsViewModel = hiltViewModel()
+            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            SabbehTheme(darkTheme = darkTheme) {
+                SabbehApp(
+                    settings = settings,
+                    onUpdateSettings = settingsViewModel::update
+                )
             }
         }
     }

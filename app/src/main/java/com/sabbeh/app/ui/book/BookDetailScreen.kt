@@ -60,6 +60,7 @@ fun BookDetailScreen(
     onEditBook: (String) -> Unit,
     onAddZekr: (String) -> Unit,
     onEditZekr: (String, String) -> Unit,
+    onReadZekr: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BookDetailViewModel = hiltViewModel()
 ) {
@@ -108,6 +109,7 @@ fun BookDetailScreen(
                                 index = index,
                                 zekr = zekr,
                                 editable = !book.isBundled,
+                                onRead = { onReadZekr(book.id, zekr.id) },
                                 onEdit = { onEditZekr(book.id, zekr.id) },
                                 onDelete = { pendingDelete = zekr },
                                 onMoveUp = { viewModel.moveZekr(zekr.id, up = true) },
@@ -270,6 +272,7 @@ private fun ZekrCard(
     index: Int,
     zekr: Zekr,
     editable: Boolean,
+    onRead: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
@@ -350,11 +353,7 @@ private fun ZekrCard(
         }
     }
 
-    if (editable) {
-        OutlinedCard(onClick = onEdit, modifier = Modifier.fillMaxWidth(), content = content)
-    } else {
-        OutlinedCard(modifier = Modifier.fillMaxWidth(), content = content)
-    }
+    OutlinedCard(onClick = onRead, modifier = Modifier.fillMaxWidth(), content = content)
 }
 
 @Composable

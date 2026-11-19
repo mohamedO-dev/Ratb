@@ -37,13 +37,19 @@ import com.sabbeh.app.ui.importer.ImportScreen
 import com.sabbeh.app.ui.library.LibraryScreen
 import com.sabbeh.app.ui.navigation.SabbehDestination
 import com.sabbeh.app.ui.navigation.SabbehRoutes
+import com.sabbeh.app.ui.reader.ReaderScreen
 import com.sabbeh.app.ui.screens.PlaceholderScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
 import com.sabbeh.app.ui.zekr.ZekrEditorScreen
+import com.sabbeh.core.model.AppSettings
 
 @Composable
-fun SabbehApp(modifier: Modifier = Modifier) {
+fun SabbehApp(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -80,6 +86,8 @@ fun SabbehApp(modifier: Modifier = Modifier) {
     ) { innerPadding ->
         SabbehNavHost(
             navController = navController,
+            settings = settings,
+            onUpdateSettings = onUpdateSettings,
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -139,7 +147,12 @@ private fun SabbehBottomBar(currentRoute: String?, onNavigate: (SabbehDestinatio
 }
 
 @Composable
-private fun SabbehNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+private fun SabbehNavHost(
+    navController: NavHostController,
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    modifier: Modifier = Modifier
+) {
     NavHost(
         navController = navController,
         startDestination = SabbehDestination.TODAY.route,
@@ -178,7 +191,10 @@ private fun SabbehNavHost(navController: NavHostController, modifier: Modifier =
             )
         }
         composable(SabbehDestination.SETTINGS.route) {
-            SettingsScreen()
+            SettingsScreen(
+                settings = settings,
+                onUpdateSettings = onUpdateSettings
+            )
         }
         composable(
             route = SabbehRoutes.BOOK,
@@ -193,8 +209,20 @@ private fun SabbehNavHost(navController: NavHostController, modifier: Modifier =
                 },
                 onEditZekr = { bookId, zekrId ->
                     navController.navigate(SabbehRoutes.zekrEditor(bookId, zekrId))
+                },
+                onReadZekr = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.reader(bookId, zekrId))
                 }
             )
+        }
+        composable(
+            route = SabbehRoutes.READER,
+            arguments = listOf(
+                navArgument("bookId") { type = NavType.StringType },
+                navArgument("zekrId") { type = NavType.StringType }
+            )
+        ) {
+            ReaderScreen()
         }
         composable(
             route = SabbehRoutes.BOOK_EDITOR,
@@ -240,6 +268,9 @@ private fun SabbehNavHost(navController: NavHostController, modifier: Modifier =
 @Composable
 private fun SabbehAppPreview() {
     SabbehTheme {
-        SabbehApp()
+        SabbehApp(
+            settings = AppSettings.Default,
+            onUpdateSettings = {}
+        )
     }
 }

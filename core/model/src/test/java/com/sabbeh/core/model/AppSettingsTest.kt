@@ -12,6 +12,7 @@ class AppSettingsTest {
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
         assertEquals(HideLevel.SHOW_ALL, settings.defaultHideLevel)
         assertEquals(AsrEngine.VOSK, settings.asrEngine)
+        assertEquals(1.0f, settings.playbackSpeed)
         assertEquals(false, settings.saveRecordings)
     }
 
@@ -30,6 +31,18 @@ class AppSettingsTest {
                 .copy(zekrFontSizeSp = 100)
                 .sanitized()
                 .zekrFontSizeSp
+        )
+    }
+
+    @Test
+    fun `playback speed is clamped to the supported range`() {
+        assertEquals(
+            AppSettings.MIN_PLAYBACK_SPEED,
+            AppSettings.Default.copy(playbackSpeed = 0.1f).sanitized().playbackSpeed
+        )
+        assertEquals(
+            AppSettings.MAX_PLAYBACK_SPEED,
+            AppSettings.Default.copy(playbackSpeed = 9f).sanitized().playbackSpeed
         )
     }
 

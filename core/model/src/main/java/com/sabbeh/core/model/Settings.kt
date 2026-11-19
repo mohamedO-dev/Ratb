@@ -30,6 +30,7 @@ data class AppSettings(
     val zekrFontSizeSp: Int = 28,
     val showTashkeel: Boolean = true,
     val defaultHideLevel: HideLevel = HideLevel.SHOW_ALL,
+    val playbackSpeed: Float = 1.0f,
     val asrEngine: AsrEngine = AsrEngine.VOSK,
     val saveRecordings: Boolean = false,
     val notificationsEnabled: Boolean = true,
@@ -38,11 +39,14 @@ data class AppSettings(
     companion object {
         const val MIN_FONT_SIZE_SP = 20
         const val MAX_FONT_SIZE_SP = 48
+        const val MIN_PLAYBACK_SPEED = 0.5f
+        const val MAX_PLAYBACK_SPEED = 2.0f
 
         val Default = AppSettings()
     }
 
     fun sanitized(): AppSettings = copy(
-        zekrFontSizeSp = zekrFontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+        zekrFontSizeSp = zekrFontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),
+        playbackSpeed = playbackSpeed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
     )
 }

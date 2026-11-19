@@ -1,29 +1,50 @@
+@file:Suppress("LongMethod")
+
 package com.sabbeh.app.ui.screens
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sabbeh.app.AppLocale
 import com.sabbeh.app.R
+import com.sabbeh.core.model.AppSettings
+import com.sabbeh.core.model.HideLevel
+import com.sabbeh.core.model.ThemeMode
 
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp)
             .testTag("settings_screen"),
         verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -38,6 +59,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         LanguageCard()
+        AppearanceCard(settings, onUpdateSettings)
+        ReaderDefaultsCard(settings, onUpdateSettings)
     }
 }
 
@@ -57,38 +80,197 @@ private fun LanguageCard() {
                 text = stringResource(R.string.settings_language),
                 style = MaterialTheme.typography.titleMedium
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LanguageChip(
-                    selected = language == AppLocale.ARABIC,
-                    label = stringResource(R.string.language_arabic),
-                    onClick = { activity?.switchLocale(AppLocale.ARABIC, language) }
-                )
-                LanguageChip(
-                    selected = language == AppLocale.ENGLISH,
-                    label = stringResource(R.string.language_english),
-                    onClick = { activity?.switchLocale(AppLocale.ENGLISH, language) }
-                )
-            }
             Text(
                 text = stringResource(R.string.settings_language_hint),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = language == AppLocale.ARABIC,
+                    onClick = { activity?.let { AppLocale.set(it, AppLocale.ARABIC) } },
+                    label = { Text(stringResource(R.string.language_arabic)) }
+                )
+                FilterChip(
+                    selected = language == AppLocale.ENGLISH,
+                    onClick = { activity?.let { AppLocale.set(it, AppLocale.ENGLISH) } },
+                    label = { Text(stringResource(R.string.language_english)) }
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun LanguageChip(selected: Boolean, label: String, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) }
-    )
+private fun AppearanceCard(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit
+) {
+    OutlinedCard {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_appearance),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = settings.themeMode == mode,
+                        onClick = {
+                            onUpdateSettings { it.copy(themeMode = mode) }
+                        },
+                        label = { Text(stringResource(themeLabel(mode))) }
+                    )
+                }
+            }
+        }
+    }
 }
 
-private fun android.app.Activity.switchLocale(language: String, current: String) {
-    if (language == current) return
-    AppLocale.set(this, language)
-    recreate()
+@Composable
+private fun ReaderDefaultsCard(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit
+) {
+    OutlinedCard {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_reader_defaults),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(R.string.settings_reader_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = stringResource(R.string.reader_font_size),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        onUpdateSettings {
+                            it.copy(
+                                zekrFontSizeSp = (it.zekrFontSizeSp - SETTINGS_FONT_STEP)
+                                    .coerceAtLeast(AppSettings.MIN_FONT_SIZE_SP)
+                            )
+                        }
+                    },
+                    enabled = settings.zekrFontSizeSp > AppSettings.MIN_FONT_SIZE_SP
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Remove,
+                        contentDescription = stringResource(R.string.cd_decrease_font)
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.reader_font_size_value, settings.zekrFontSizeSp),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                IconButton(
+                    onClick = {
+                        onUpdateSettings {
+                            it.copy(
+                                zekrFontSizeSp = (it.zekrFontSizeSp + SETTINGS_FONT_STEP)
+                                    .coerceAtMost(AppSettings.MAX_FONT_SIZE_SP)
+                            )
+                        }
+                    },
+                    enabled = settings.zekrFontSizeSp < AppSettings.MAX_FONT_SIZE_SP
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = stringResource(R.string.cd_increase_font)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.reader_show_tashkeel),
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.showTashkeel,
+                    onCheckedChange = { checked ->
+                        onUpdateSettings { it.copy(showTashkeel = checked) }
+                    }
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.reader_hide_level),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HideLevel.entries.forEach { level ->
+                    FilterChip(
+                        selected = settings.defaultHideLevel == level,
+                        onClick = {
+                            onUpdateSettings { it.copy(defaultHideLevel = level) }
+                        },
+                        label = { Text(stringResource(hideLevelLabel(level))) }
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.reader_playback_speed),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SETTINGS_SPEEDS.forEach { speed ->
+                    FilterChip(
+                        selected = settings.playbackSpeed == speed,
+                        onClick = {
+                            onUpdateSettings { it.copy(playbackSpeed = speed) }
+                        },
+                        label = { Text("$speed×") }
+                    )
+                }
+            }
+        }
+    }
 }
+
+private fun themeLabel(mode: ThemeMode): Int = when (mode) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
+private fun hideLevelLabel(level: HideLevel): Int = when (level) {
+    HideLevel.SHOW_ALL -> R.string.hide_level_show_all
+    HideLevel.RANDOM_25 -> R.string.hide_level_random_25
+    HideLevel.RANDOM_50 -> R.string.hide_level_random_50
+    HideLevel.RANDOM_75 -> R.string.hide_level_random_75
+    HideLevel.HIDE_ALL -> R.string.hide_level_hide_all
+    HideLevel.FIRST_WORD_HINT -> R.string.hide_level_first_word
+}
+
+private const val SETTINGS_FONT_STEP = 2
+private val SETTINGS_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

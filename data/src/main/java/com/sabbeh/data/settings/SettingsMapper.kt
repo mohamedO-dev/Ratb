@@ -3,6 +3,7 @@ package com.sabbeh.data.settings
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sabbeh.core.model.AppSettings
@@ -12,6 +13,7 @@ internal object SettingsMapper {
     private val FONT_SIZE = intPreferencesKey("zekr_font_size_sp")
     private val SHOW_TASHKEEL = booleanPreferencesKey("show_tashkeel")
     private val HIDE_LEVEL = stringPreferencesKey("default_hide_level")
+    private val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
     private val ASR_ENGINE = stringPreferencesKey("asr_engine")
     private val SAVE_RECORDINGS = booleanPreferencesKey("save_recordings")
     private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
@@ -24,6 +26,7 @@ internal object SettingsMapper {
             zekrFontSizeSp = preferences[FONT_SIZE] ?: defaults.zekrFontSizeSp,
             showTashkeel = preferences[SHOW_TASHKEEL] ?: defaults.showTashkeel,
             defaultHideLevel = preferences[HIDE_LEVEL].toEnumOrDefault(defaults.defaultHideLevel),
+            playbackSpeed = preferences[PLAYBACK_SPEED] ?: defaults.playbackSpeed,
             asrEngine = preferences[ASR_ENGINE].toEnumOrDefault(defaults.asrEngine),
             saveRecordings = preferences[SAVE_RECORDINGS] ?: defaults.saveRecordings,
             notificationsEnabled = preferences[NOTIFICATIONS] ?: defaults.notificationsEnabled,
@@ -37,6 +40,7 @@ internal object SettingsMapper {
         preferences[FONT_SIZE] = sanitized.zekrFontSizeSp
         preferences[SHOW_TASHKEEL] = sanitized.showTashkeel
         preferences[HIDE_LEVEL] = sanitized.defaultHideLevel.name
+        preferences[PLAYBACK_SPEED] = sanitized.playbackSpeed
         preferences[ASR_ENGINE] = sanitized.asrEngine.name
         preferences[SAVE_RECORDINGS] = sanitized.saveRecordings
         preferences[NOTIFICATIONS] = sanitized.notificationsEnabled

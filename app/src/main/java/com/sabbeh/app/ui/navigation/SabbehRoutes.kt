@@ -7,8 +7,12 @@ object SabbehRoutes {
     const val BOOK_EDITOR = "book_editor?bookId={bookId}"
     const val ZEKR_EDITOR = "zekr_editor/{bookId}?zekrId={zekrId}"
     const val IMPORT = "import"
+    const val READER = "reader/{bookId}/{zekrId}"
 
     fun book(bookId: String): String = "book/${Uri.encode(bookId)}"
+
+    fun reader(bookId: String, zekrId: String): String =
+        "reader/${Uri.encode(bookId)}/${Uri.encode(zekrId)}"
 
     fun bookEditor(bookId: String? = null): String =
         if (bookId == null) "book_editor" else "book_editor?bookId=${Uri.encode(bookId)}"
