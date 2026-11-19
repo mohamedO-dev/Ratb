@@ -1,0 +1,46 @@
+package com.sabbeh.core.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AppSettingsTest {
+    @Test
+    fun `defaults are valid`() {
+        val settings = AppSettings.Default.sanitized()
+
+        assertEquals(AppSettings.Default, settings)
+        assertEquals(ThemeMode.SYSTEM, settings.themeMode)
+        assertEquals(HideLevel.SHOW_ALL, settings.defaultHideLevel)
+        assertEquals(AsrEngine.VOSK, settings.asrEngine)
+        assertEquals(false, settings.saveRecordings)
+    }
+
+    @Test
+    fun `font size is clamped to the supported range`() {
+        assertEquals(
+            AppSettings.MIN_FONT_SIZE_SP,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = 4)
+                .sanitized()
+                .zekrFontSizeSp
+        )
+        assertEquals(
+            AppSettings.MAX_FONT_SIZE_SP,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = 100)
+                .sanitized()
+                .zekrFontSizeSp
+        )
+    }
+
+    @Test
+    fun `font size inside the range is preserved`() {
+        assertEquals(
+            34,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = 34)
+                .sanitized()
+                .zekrFontSizeSp
+        )
+    }
+}

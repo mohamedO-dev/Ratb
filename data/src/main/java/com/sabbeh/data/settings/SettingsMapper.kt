@@ -1,0 +1,48 @@
+package com.sabbeh.data.settings
+
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.sabbeh.core.model.AppSettings
+
+internal object SettingsMapper {
+    private val THEME = stringPreferencesKey("theme_mode")
+    private val FONT_SIZE = intPreferencesKey("zekr_font_size_sp")
+    private val SHOW_TASHKEEL = booleanPreferencesKey("show_tashkeel")
+    private val HIDE_LEVEL = stringPreferencesKey("default_hide_level")
+    private val ASR_ENGINE = stringPreferencesKey("asr_engine")
+    private val SAVE_RECORDINGS = booleanPreferencesKey("save_recordings")
+    private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+    private val ONBOARDING = booleanPreferencesKey("onboarding_completed")
+
+    fun fromPreferences(preferences: Preferences): AppSettings {
+        val defaults = AppSettings.Default
+        return AppSettings(
+            themeMode = preferences[THEME].toEnumOrDefault(defaults.themeMode),
+            zekrFontSizeSp = preferences[FONT_SIZE] ?: defaults.zekrFontSizeSp,
+            showTashkeel = preferences[SHOW_TASHKEEL] ?: defaults.showTashkeel,
+            defaultHideLevel = preferences[HIDE_LEVEL].toEnumOrDefault(defaults.defaultHideLevel),
+            asrEngine = preferences[ASR_ENGINE].toEnumOrDefault(defaults.asrEngine),
+            saveRecordings = preferences[SAVE_RECORDINGS] ?: defaults.saveRecordings,
+            notificationsEnabled = preferences[NOTIFICATIONS] ?: defaults.notificationsEnabled,
+            onboardingCompleted = preferences[ONBOARDING] ?: defaults.onboardingCompleted
+        ).sanitized()
+    }
+
+    fun writeTo(preferences: MutablePreferences, settings: AppSettings) {
+        val sanitized = settings.sanitized()
+        preferences[THEME] = sanitized.themeMode.name
+        preferences[FONT_SIZE] = sanitized.zekrFontSizeSp
+        preferences[SHOW_TASHKEEL] = sanitized.showTashkeel
+        preferences[HIDE_LEVEL] = sanitized.defaultHideLevel.name
+        preferences[ASR_ENGINE] = sanitized.asrEngine.name
+        preferences[SAVE_RECORDINGS] = sanitized.saveRecordings
+        preferences[NOTIFICATIONS] = sanitized.notificationsEnabled
+        preferences[ONBOARDING] = sanitized.onboardingCompleted
+    }
+
+    private inline fun <reified T : Enum<T>> String?.toEnumOrDefault(default: T): T =
+        this?.let { value -> runCatching { enumValueOf<T>(value) }.getOrNull() } ?: default
+}

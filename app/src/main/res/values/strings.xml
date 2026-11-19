@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سبٍح</string>
+    <string name="app_tagline">قراءة وحفظ الأذكار</string>
+
+    <string name="nav_today">اليوم</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_stats">الإحصاءات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <string name="today_title">اليوم</string>
+    <string name="today_placeholder">ستظهر هنا أذكار اليوم ومواعيد المراجعة.</string>
+    <string name="library_title">المكتبة</string>
+    <string name="library_placeholder">ستظهر هنا كتب الأذكار.</string>
+    <string name="stats_title">الإحصاءات</string>
+    <string name="stats_placeholder">ستظهر هنا إحصاءات الحفظ والمراجعة.</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_placeholder">ستظهر هنا إعدادات التطبيق.</string>
+    <string name="settings_language">لغة الواجهة</string>
+    <string name="settings_language_hint">تبقى نصوص الأذكار بالعربية دائمًا.</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">الإنجليزية</string>
+    <string name="coming_in_next_milestone">قيد الإنشاء</string>
+
+    <string name="cd_today">الانتقال إلى اليوم</string>
+    <string name="cd_library">الانتقال إلى المكتبة</string>
+    <string name="cd_stats">الانتقال إلى الإحصاءات</string>
+    <string name="cd_settings">الانتقال إلى الإعدادات</string>
+</resources>

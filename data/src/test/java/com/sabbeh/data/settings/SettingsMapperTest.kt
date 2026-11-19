@@ -1,0 +1,57 @@
+package com.sabbeh.data.settings
+
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.sabbeh.core.model.AppSettings
+import com.sabbeh.core.model.AsrEngine
+import com.sabbeh.core.model.HideLevel
+import com.sabbeh.core.model.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SettingsMapperTest {
+    @Test
+    fun `empty preferences produce defaults`() {
+        assertEquals(AppSettings.Default, SettingsMapper.fromPreferences(emptyPreferences()))
+    }
+
+    @Test
+    fun `round trip preserves settings`() {
+        val settings =
+            AppSettings(
+                themeMode = ThemeMode.DARK,
+                zekrFontSizeSp = 36,
+                showTashkeel = false,
+                defaultHideLevel = HideLevel.RANDOM_50,
+                asrEngine = AsrEngine.WHISPER,
+                saveRecordings = true,
+                notificationsEnabled = false,
+                onboardingCompleted = true
+            )
+        val preferences = mutablePreferencesOf()
+
+        SettingsMapper.writeTo(preferences, settings)
+
+        assertEquals(settings, SettingsMapper.fromPreferences(preferences))
+    }
+
+    @Test
+    fun `invalid values fall back safely and font size is clamped`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("theme_mode") to "NOT_A_THEME",
+                stringPreferencesKey("default_hide_level") to "NOT_A_LEVEL",
+                stringPreferencesKey("asr_engine") to "NOT_AN_ENGINE",
+                androidx.datastore.preferences.core
+                    .intPreferencesKey("zekr_font_size_sp") to 999
+            )
+
+        val settings = SettingsMapper.fromPreferences(preferences)
+
+        assertEquals(AppSettings.Default.themeMode, settings.themeMode)
+        assertEquals(AppSettings.Default.defaultHideLevel, settings.defaultHideLevel)
+        assertEquals(AppSettings.Default.asrEngine, settings.asrEngine)
+        assertEquals(AppSettings.MAX_FONT_SIZE_SP, settings.zekrFontSizeSp)
+    }
+}
