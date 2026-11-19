@@ -1,5 +1,6 @@
 package com.sabbeh.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -31,10 +32,12 @@ data class ZekrEntity(
      */
     val arabicTextNormalized: String,
     val translation: String? = null,
+    @ColumnInfo(defaultValue = "''") val translationNormalized: String = "",
     val explanation: String? = null,
     val sourceRef: String? = null,
     val repeatCount: Int = 1,
     val category: String? = null,
+    @ColumnInfo(defaultValue = "''") val categoryNormalized: String = "",
     val audioUri: String? = null,
     val audioDisplayName: String? = null,
     val sourceKey: String? = null,

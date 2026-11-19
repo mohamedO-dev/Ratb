@@ -21,11 +21,18 @@ fun BookEntity.toDomain(): Book = Book(
     updatedAt = Instant.ofEpochMilli(updatedAt)
 )
 
-fun Book.toEntity(): BookEntity = BookEntity(
+fun Book.toEntity(
+    titleNormalized: String,
+    authorNormalized: String,
+    descriptionNormalized: String
+): BookEntity = BookEntity(
     id = id,
     title = title,
+    titleNormalized = titleNormalized,
     author = author,
+    authorNormalized = authorNormalized,
     description = description,
+    descriptionNormalized = descriptionNormalized,
     language = language,
     sourceNote = sourceNote,
     coverColor = coverColor,

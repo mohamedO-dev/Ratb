@@ -21,17 +21,23 @@ fun ZekrEntity.toDomain(): Zekr = Zekr(
     updatedAt = Instant.ofEpochMilli(updatedAt)
 )
 
-fun Zekr.toEntity(arabicTextNormalized: String): ZekrEntity = ZekrEntity(
+fun Zekr.toEntity(
+    arabicTextNormalized: String,
+    translationNormalized: String,
+    categoryNormalized: String
+): ZekrEntity = ZekrEntity(
     id = id,
     bookId = bookId,
     orderIndex = orderIndex,
     arabicText = arabicText,
     arabicTextNormalized = arabicTextNormalized,
     translation = translation,
+    translationNormalized = translationNormalized,
     explanation = explanation,
     sourceRef = sourceRef,
     repeatCount = repeatCount,
     category = category,
+    categoryNormalized = categoryNormalized,
     audioUri = audioUri,
     audioDisplayName = audioDisplayName,
     sourceKey = sourceKey,

@@ -1,10 +1,10 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Proposed — awaiting approval before Milestone 1  
+**Status:** Milestones 1–2 complete; awaiting go-ahead for Milestone 3
 **Date:** 2026-11-19  
 **App name:** **سبٍح / Sabbeh** (exact spelling from your message; say the word if you meant **سبّح**)  
 **Proposed applicationId:** `com.sabbeh.app` (can change until the first signed release)  
-**Platform:** Native Android, minSdk 26, compileSdk 36.1 (minor SDK), targetSdk 36, Android Auto  
+**Platform:** Native Android, minSdk 26, compileSdk 37, targetSdk 37; Android Auto deferred
 **Default UI language:** Arabic (RTL), English secondary  
 **Offline-first:** yes — no accounts, no backend, no analytics
 
@@ -18,7 +18,7 @@
 - **Car reality:** a production Android Auto app here must be a media app. Browsing/playback/repeat/listen-and-repeat are in. In-car microphone capture, automatic grading, and a custom "start review" voice command are **not permitted** for a production build and are descoped. The phone remains the full experience.
 - **Content reality:** حصن المسلم ships only after source/license verification and qualified review (candidate: MIT-licensed `asellam/HisnElMuslim`). Otherwise: importer + small sourced sample, and I tell you first.
 - **ASR reality:** evaluate Vosk (small ~100 MB / large ~318 MB) vs whisper.cpp, then choose with measured WER/latency/memory in `docs/ASR_EVALUATION.md`. Model is downloaded, not bundled.
-- **Decisions needed before M1:** car approach A/B/C, content reviewer, and final confirmation of `com.sabbeh.app` (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
+- **Decisions needed before M3 / release:** confirm the app-name spelling (**سبٍح** vs **سبّح**), appoint a qualified content reviewer, and choose the car approach when M8 is scheduled (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
 
 ---
 
@@ -79,7 +79,7 @@
 - Emulator + `android-36.1` Google APIs Play Store system image installed; two AVDs present. M1 verification used `Medium_Phone_API_36.1`.
 - No JDK on `PATH`; Android Studio JBR 21 is available at `/opt/android-studio/jbr`.
 - No Gradle on `PATH`; network access to Google Maven/Maven Central/Gradle distributions works. M1 added the Gradle wrapper.
-- `adb` works. The physical test device is a **Xiaomi Mi 9T (`davinci`), Android 11 / API 30, MIUI 12, arm64-v8a, 1080×2340, 6 GB RAM, ~52 GB free**; it was disconnected during M1, so M1 device tests ran on the emulator. Android Auto 18.0 and Google TTS are installed on the phone. The Android Auto DHU extra is **not** installed yet (M8).
+- `adb` works. The physical test device is a **Xiaomi Mi 9T (`davinci`), Android 11 / API 30, MIUI 12, arm64-v8a, 1080×2340, 6 GB RAM, ~52 GB free**; it was disconnected during M1 and again during M2, so M1/M2 device tests ran on the emulator. Android Auto 18.0 and Google TTS are installed on the phone. The Android Auto DHU extra is **not** installed yet (M8).
 - API 30 / MIUI notes: no runtime `POST_NOTIFICATIONS` (Android 13+ only), but MIUI battery/autostart restrictions can delay WorkManager/ASR downloads; test with battery optimization disabled for Sabbeh. Arabic TTS voice data still needs to be confirmed in the TTS settings.
 - Command-line tools are now installed at `~/Android/Sdk/cmdline-tools/latest`. The new `android sdk` CLI replaced the deprecated `sdkmanager` wrapper; M8 will install the DHU extra.
 
@@ -151,15 +151,15 @@ Compose UI  →  ViewModel (StateFlow<UiState>, events)  →  Use cases
 
 ## 5. Data model and storage
 
-### 5.1 Room schema (v1)
+### 5.1 Room schema (v2)
 
 All IDs are UUID strings (stable across backup/restore). Timestamps are epoch milliseconds UTC. All child tables use foreign keys with `ON DELETE CASCADE` and indices.
 
 **`books`**
-`id` PK, `title`, `author?`, `description?`, `language` (BCP-47), `sourceNote?`, `coverColor` (ARGB), `coverIcon`, `isBundled`, `bundledKey?` (stable, unique when non-null), `contentVersion`, `sortOrder`, `createdAt`, `updatedAt`.
+`id` PK, `title`, `titleNormalized`, `author?`, `authorNormalized`, `description?`, `descriptionNormalized`, `language` (BCP-47), `sourceNote?`, `coverColor` (ARGB), `coverIcon`, `isBundled`, `bundledKey?` (stable, unique when non-null), `contentVersion`, `sortOrder`, `createdAt`, `updatedAt`.
 
 **`azkar`**
-`id` PK, `bookId` FK→books, `orderIndex`, `arabicText`, `arabicTextNormalized` (derived shadow column for search), `translation?`, `explanation?`, `sourceRef?`, `repeatCount` (default 1), `category?`, `audioUri?`, `audioDisplayName?`, `sourceKey?` (stable bundled identity), `createdAt`, `updatedAt`.
+`id` PK, `bookId` FK→books, `orderIndex`, `arabicText`, `arabicTextNormalized`, `translation?`, `translationNormalized`, `explanation?`, `sourceRef?`, `repeatCount` (default 1), `category?`, `categoryNormalized`, `audioUri?`, `audioDisplayName?`, `sourceKey?` (stable bundled identity), `createdAt`, `updatedAt`. Normalized fields are derived shadow columns for search.
 Indices: `(bookId, orderIndex)`, `(bookId, sourceKey)` unique when `sourceKey` is non-null.
 
 **`zekr_progress`**
@@ -173,18 +173,18 @@ Indices: `(zekrId, reviewedAt)`, `reviewedAt`.
 **`daily_stats`**
 `studyDate` (epoch day, PK), `newCount`, `reviewCount`, `minutes`, `avgScore`, `sessions`, computed/updated transactionally after reviews.
 
-**Search implementation (M1 decision)**
-- v1 uses the normalized `arabicTextNormalized` shadow column plus escaped SQL `LIKE` queries. Books search normalized title/author/description columns added in M2.
+**Search implementation (M2 decision)**
+- Uses normalized book title/author/description and azkar text/translation/category shadow columns plus escaped SQL `LIKE` queries.
 - The expected bundled corpus is small, and a manually synchronized FTS table adds a second source of truth and awkward string-UUID mapping. FTS is deferred.
 - Input is normalized with the same Arabic pipeline used to populate shadow columns; `%`, `_`, and `\` are escaped.
 - The repository interface isolates search. If profiling later shows a need, add an FTS table in a migration without changing callers.
-- No FTS table is part of the v1 Room schema.
+- No FTS table is part of the v2 Room schema.
 
 ### 5.2 Migrations and integrity
 
 - Room schema exported to `schemas/` and committed.
 - No destructive migration in release builds.
-- v1 ships now; every later version adds a migration + `MigrationTestHelper` test.
+- v2 ships now with a v1→v2 migration and `MigrationTestHelper` coverage; every later version adds a migration + test.
 - Import/backup/seed operations use a single Room transaction; no partial books.
 - Reordering is validated in the domain; `(bookId, orderIndex)` is indexed but not unique to avoid SQLite reorder deadlocks.
 - Bundled content updates match on `bundledKey` + `sourceKey`, preserve progress, and are offered to the user rather than applied silently.
@@ -528,11 +528,25 @@ Each milestone is a verified increment; I will stop and summarize after each.
 - **Exit:** debug APK launches on emulator; `assembleDebug`, unit tests, lint, detekt, ktlint pass; RTL smoke test; commit.
 
 ### M2 — Books/azkar CRUD, search, import, bundled حصن المسلم
+**Status: complete.** Implemented and verified on an API 36.1 emulator; the
+physical Mi 9T run remains pending because the device disconnected and MIUI
+blocked the test APK with `INSTALL_FAILED_USER_RESTRICTED`.
+
 - Library, book detail, editor, reorder, delete confirmations.
-- Arabic-aware search over normalized columns (`LIKE` in v1; FTS optional after profiling) with normalization and escaped wildcards; tests.
-- TXT/CSV/JSON importers + preview/validation/confirm; format docs + JSON Schema.
-- Bundled content gate: verify source/license, pin checksum, attribution, report-error action, seed loader, content update strategy.
-- **Exit:** create/edit/reorder books and azkar; import all three formats incl. malformed files; search with/without tashkeel; bundled book added with attribution (or documented fallback); tests + commit.
+- Arabic-aware search over normalized book/zekr columns (`LIKE`; escaped
+  wildcards; library debounce). Translation and category shadow columns were
+  added before v2 was frozen.
+- TXT/CSV/JSON import with preview/validation/confirm, transactional writes,
+  file-size/repeat limits, and format documentation (`docs/IMPORT_FORMATS.md`).
+- Room v2 migration for search columns, migration test, parser and import
+  integration tests.
+- Bundled content gate: source/commit/checksum/license recorded in
+  `docs/CONTENT_MANIFEST.md`; a 3-zekr, clearly labelled, **debug-only** sample
+  is seeded under a stable `bundledKey`; release builds contain no azkar text;
+  attribution and report-error UI included.
+- **Exit:** create/edit/reorder books and azkar; import all three formats incl.
+  malformed files; search with/without tashkeel; labelled sample added with
+  attribution; quality gates and commit.
 
 ### M3 — Reader, TTS/audio, repeat counter
 - Reader UI, pager, font size, tashkeel toggle, night mode, hide-level control (UI only).
@@ -581,7 +595,7 @@ Each milestone is a verified increment; I will stop and summarize after each.
 | 3 | Android Auto policy restrictions | High — descoped features | Media-only approach; explicit limitation notice; validate with DHU and quality guidelines; no workarounds |
 | 4 | Arabic TTS voice missing/offline | Medium | Detect + guide install; recorded audio; TTS cache; clear errors |
 | 5 | AGP 9 built-in Kotlin / Compose / Hilt / KSP compatibility | Medium — build friction | M1 smoke gate; pin verified versions; fallback to AGP 9.5.1/Kotlin override; record decision |
-| 6 | DHU not installed; physical device is an older MIUI/API 30 phone | Medium — realism of ASR/Auto tests | Mi 9T now connected for real ASR/mic/TTS tests; install DHU in M8; add a modern emulator API 36 for behavior checks |
+| 6 | DHU not installed; physical device is an older MIUI/API 30 phone and MIUI blocks test APK installation | Medium — realism of ASR/Auto tests | Resolve MIUI `INSTALL_FAILED_USER_RESTRICTED` and keep the Mi 9T connected for real ASR/mic/TTS tests; install DHU in M8; add a modern emulator API 36 for behavior checks |
 | 7 | Scheduler time/day-edge bugs | Medium | Pure module, injected clock, multi-week + DST/day-boundary tests |
 | 8 | Room migrations/data loss | High | Exported schemas, migration tests, transactional imports, no destructive release migration |
 | 9 | WorkManager timing for 1-min steps | Medium | In-app queue is primary; document notification delay; no exact-alarm hacks |
@@ -600,20 +614,20 @@ Decided so far:
 
 1. **App name:** **سبٍح / Sabbeh**. Proposed `applicationId`: `com.sabbeh.app`. Confirm the ID or send your preferred one; it should be unique on Play.
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
-3. **Testing device:** **connected and authorized** — Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM. See `docs/DEVICE_SETUP.md` for MIUI battery notes and the Arabic TTS check. Real-device ASR/mic/TTS tests can run from M3/M5.
+3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED`; see `docs/DEVICE_SETUP.md`. M2 verification used the API 36.1 emulator. Real-device ASR/mic/TTS tests still need a successful install before M3/M5.
 
-Still needed before M1:
+Still needed before M3 / release:
 
-4. **Car scope.** There is no compliant Android Auto way to do in-car mic capture/grading while driving (see §11.2). Choose one:
+4. **Car scope (deferred).** Phone work is approved; car work remains deferred. There is no compliant Android Auto way to do in-car mic capture/grading while driving (see §11.2). Choose one when M8 is scheduled:
    - **A (recommended):** ship the media + listen-and-repeat car experience now; phone remains the full product.
    - **B:** A plus an optional **AAOS-only parked review** module added as M10 (full review when parked, media-only while driving).
    - **C:** A plus an experimental **templated media** branch for closed testing only, not production.
-5. **Content gate.** Approve using `asellam/HisnElMuslim` (MIT repository, transcribed/cross-checked per its README) **only after** source/checksum verification and qualified review; otherwise importer + small sourced sample. Who will do the qualified review?
+5. **Content gate.** The source/commit/checksum/license are recorded, but qualified review is still pending. Who will do it? Until then, only the debug-only 3-zekr sample is present; release builds have no azkar text.
 6. **ASR default.** Approve model **download** on first use (~100 MB Vosk small Arabic default candidate; optional 318 MB model) rather than bundling in the APK. *(Recommended: download, Wi-Fi-only by default.)*
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 
-If you approve as-is, reply **“approved”** with your choices for 4, 5, 6, 7, 8. I will then start M1 only.
+M1 and M2 are approved and complete. Reply with a go-ahead for M3 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
 
 ---
 

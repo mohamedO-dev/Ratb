@@ -1,23 +1,34 @@
 # Content pipeline and review gate
 
-## Current state
+## Current state (M2)
 
-**No azkar text is bundled in M1.** The app ships without a content database;
-the loader and importers arrive in M2. This is deliberate: the project must not
-invent or release religious text without a verified source and qualified review.
+- The importer, preview/validation flow, transactional writer, search, and
+  repository layer are implemented.
+- A **3-zekr debug-only sample** is bundled under `data/src/debug/assets/`.
+  It is copied verbatim from the candidate dataset, labelled in the UI, and
+  attributed in [`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md). Release builds do
+  not include the asset.
+- **The full book is still not bundled.** Release use remains blocked on
+  qualified review.
+- There is no content-update UI in M2. The seed loader only creates the sample
+  when its `bundledKey` is absent; it never overwrites existing content.
 
 Candidate source under evaluation:
 
 - Repository: <https://github.com/asellam/HisnElMuslim>
+- Upstream commit:
+  `872764ca013116c905f7fc9c3dc972c27cd37d4a`
+- `hisn.json` SHA-256:
+  `b30a448ef40184b0422c40bd3c372bf2b25bfb5b0539fd3699e6b4fba9459d80`
 - Declared license: MIT (`LICENSE.md` in that repository)
 - Contents: 133 chapters, per-zekr repeat counts and references
 - Audio URLs in the upstream project are **not** included
-- Status: **not approved for release**; checksum, attribution, and qualified
-  review are still required
+- Status: **not approved for release**; qualified review is still required
 
 ## Non-negotiable gate
 
-Before any text is moved into `app/src/main/assets/`:
+Before any text is moved into a **release** asset set (for example
+`data/src/main/assets/` or `app/src/main/assets/`):
 
 1. Pin the exact upstream commit and file checksum.
 2. Verify the license permits redistribution and record the license text.
@@ -35,7 +46,9 @@ sample only, as stated in [`PLAN.md`](../PLAN.md).
 
 ## Candidate JSON shape
 
-The M2 importer will accept a normalized JSON document with this shape:
+The M2 importer accepts a normalized JSON document with this shape (see
+[`IMPORT_FORMATS.md`](IMPORT_FORMATS.md) for all accepted aliases and the CSV/TXT
+formats):
 
 ```json
 {
@@ -84,11 +97,21 @@ repeat-count bounds, duplicate keys, and review status. It prints the file's
 SHA-256 and a chapter/zekr summary. It does not prove textual accuracy; that is
 the reviewer's job.
 
-## Pending M2 work
+## Implemented in M2
 
-- Add the transaction-based seed loader and content-version handling.
-- Add the JSON importer, TXT/CSV parsers, preview/validation, and provenance
-  columns.
-- Add the content manifest with source commit, checksum, reviewer, and review
-  date.
-- Add a labelled sample if the full bundled book cannot pass the gate.
+- JSON/TXT/CSV import with preview, structural validation, warnings, and
+  transactional writes.
+- Arabic normalization shadow columns for books and azkar, including
+  translation/category search text; escaped `LIKE` queries.
+- Book/zekr CRUD, reorder, delete confirmation, read-only handling for bundled
+  books, and an error-report action.
+- `BundledContentSeeder` with `bundledKey` guard and debug-only sample asset.
+- Provenance manifest with source commit, both checksums, license copy, and
+  review status.
+
+## Still gated / future
+
+- Full-book release content, reviewer sign-off, and a release manifest.
+- Content-version update UI that preserves progress and shows a notice.
+- Optional content replacement via user import (not implemented).
+- Automated checking that release assets contain no unapproved text.

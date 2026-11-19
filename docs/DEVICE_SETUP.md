@@ -2,7 +2,10 @@
 
 This guide connects a physical Android phone to this workstation for development, ASR benchmarking, and (later) Android Auto DHU testing.
 
-The project does not exist yet; these are preparation steps. After Milestone 1 is built, the install command will be `./gradlew :app:installDebug`.
+Milestones 1–2 build and pass on the API 36.1 emulator. The physical-device M2
+run is still pending. Once the phone is unlocked, authorized, and MIUI permits
+installation, use `./gradlew :app:installDebug` or the connected-test commands.
+See the MIUI installation note below if the test APK is rejected.
 
 ---
 
@@ -44,6 +47,12 @@ MIUI aggressively kills background work. Before testing reminders/model download
 3. In recents, lock Sabbeh if MIUI keeps killing it.
 4. Do the same for **Android Auto** if the DHU disconnects unexpectedly.
 5. If MIUI blocks installation over ADB, enable **Developer options → Install via USB**. Some MIUI builds also require **USB debugging (Security settings)** (may ask for a Mi account).
+6. If `connectedDebugAndroidTest` reports
+   `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`, unlock the phone
+   and watch for a MIUI confirmation dialog. If no dialog appears, toggle
+   **Install via USB** off/on, disable MIUI optimization if permitted, reconnect
+   USB, and re-run. The M2 run hit this error and the device then disconnected;
+   it must be retried before claiming physical-device coverage.
 
 Android 11 has no runtime notification permission; the app will still create channels and respect the user's notification settings. Android 13+ behavior must be tested on the API 36 emulator.
 

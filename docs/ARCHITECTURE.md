@@ -46,11 +46,12 @@ Room is the source of truth. Observable reads return `Flow`; writes are
 `suspend` and will be transactional where a logical operation spans tables.
 ViewModels will expose one immutable UI state plus one-off effects.
 
-M1 contains the module boundaries, domain models, repository contracts, Room
-schema, settings mapping, and the navigation shell. Use cases and repository
-implementations arrive with CRUD in M2.
+M2 adds repository implementations, import parsing/validation, transactional
+content writes, book/zekr CRUD and reorder, Arabic-normalized search, and the
+library/book/editor/import Compose flows. Use cases remain thin until the reader
+and scheduler milestones need them.
 
-## Room v1
+## Room v2
 
 All IDs are strings (UUIDs) so they survive JSON backup/restore. Time values are
 stored as UTC epoch milliseconds; daily study dates are local epoch days.
@@ -63,14 +64,19 @@ stored as UTC epoch milliseconds; daily study dates are local epoch days.
 | `review_logs` | Attempt history | FK `zekrId → azkar.id` cascade; recent/review-time indices |
 | `daily_stats` | Aggregates per local study day | Epoch-day primary key |
 
-`azkar.arabicTextNormalized` is a derived, hidden shadow column used for
-tashkeel-insensitive search. It will be filled by the Arabic normalization
-pipeline when CRUD/import is implemented.
+Book `titleNormalized`, `authorNormalized`, and `descriptionNormalized`, and
+azkar `arabicTextNormalized`, `translationNormalized`, and `categoryNormalized`
+are derived, hidden shadow columns used for tashkeel-insensitive search. They
+are filled by `ArabicNormalizer` on every write, including import and seed.
+
+Version 2 adds the normalized columns to v1 via `MIGRATION_1_2`. Existing rows
+receive empty normalized values, which is safe for the empty v1 database shipped
+in M1; new writes repopulate them. Both schema JSON files are committed.
 
 ### Search decision
 
-The plan originally proposed FTS4 tables. M1 ships normalized columns plus
-`LIKE` queries in the DAOs instead:
+The plan originally proposed FTS4 tables. M2 ships normalized columns plus
+escaped `LIKE` queries in the DAOs instead:
 
 - The expected bundled dataset is small (hundreds to a few thousand azkar).
 - String UUID primary keys make Room's content-backed FTS mapping awkward, and a
@@ -78,21 +84,22 @@ The plan originally proposed FTS4 tables. M1 ships normalized columns plus
 - The repository interface isolates search, so an FTS table can be introduced in
   a later migration if measurements justify it.
 
-Queries must normalize the user query with the same pipeline used to populate
-`arabicTextNormalized` and must escape SQL `LIKE` wildcards. This is implemented
-with the search/CRUD work in M2.
+Queries normalize the user query with the same pipeline used to populate the
+shadow columns and escape SQL `LIKE` wildcards. Library search debounces input,
+searches books and azkar in parallel, and shows both result groups.
 
 ### Migrations
 
-- `exportSchema = true`; the v1 JSON is committed under
-  `data/schemas/com.sabbeh.data.local.SabbehDatabase/1.json`.
+- `exportSchema = true`; v1 and v2 JSON are committed under
+  `data/schemas/com.sabbeh.data.local.SabbehDatabase/`.
 - Release builds must never use destructive migration.
 - Every future schema version needs a migration and a `MigrationTestHelper`
-  test.
+  test. `MigrationTest` verifies v1→v2 for both books and azkar, including the
+  SQL defaults required by `ALTER TABLE ... ADD COLUMN ... NOT NULL`.
 
 ## Settings
 
-`AppSettings` in `:core:model` contains validated M1 settings: theme, zekr font
+`AppSettings` in `:core:model` contains validated settings: theme, zekr font
 size, tashkeel visibility, default hide level, ASR engine, recording retention,
 notifications, and onboarding completion. `sanitized()` clamps values and is
 covered by unit tests.

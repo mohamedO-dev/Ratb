@@ -2,6 +2,7 @@ package com.sabbeh.data.di
 
 import android.content.Context
 import androidx.room.Room
+import com.sabbeh.data.local.MIGRATION_1_2
 import com.sabbeh.data.local.SabbehDatabase
 import com.sabbeh.data.local.dao.BookDao
 import com.sabbeh.data.local.dao.DailyStatsDao
@@ -25,7 +26,7 @@ object DatabaseModule {
             context,
             SabbehDatabase::class.java,
             SabbehDatabase.NAME
-        ).build()
+        ).addMigrations(MIGRATION_1_2).build()
 
     @Provides
     fun provideBookDao(database: SabbehDatabase): BookDao = database.bookDao()

@@ -6,10 +6,22 @@ import androidx.room.Upsert
 import com.sabbeh.data.local.entity.BookEntity
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("TooManyFunctions")
 @Dao
 interface BookDao {
     @Query("SELECT * FROM books ORDER BY sortOrder, createdAt")
     fun observeAll(): Flow<List<BookEntity>>
+
+    @Query(
+        """
+        SELECT books.*, COUNT(azkar.id) AS zekrCount
+        FROM books
+        LEFT JOIN azkar ON azkar.bookId = books.id
+        GROUP BY books.id
+        ORDER BY books.sortOrder, books.createdAt
+        """
+    )
+    fun observeAllWithCount(): Flow<List<BookWithZekrCount>>
 
     @Query("SELECT * FROM books WHERE id = :bookId")
     fun observeById(bookId: String): Flow<BookEntity?>
@@ -17,12 +29,15 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE id = :bookId")
     suspend fun getById(bookId: String): BookEntity?
 
+    @Query("SELECT * FROM books WHERE bundledKey = :bundledKey LIMIT 1")
+    suspend fun getByBundledKey(bundledKey: String): BookEntity?
+
     @Query(
         """
         SELECT * FROM books
-        WHERE title LIKE :pattern ESCAPE '\'
-           OR IFNULL(author, '') LIKE :pattern ESCAPE '\'
-           OR IFNULL(description, '') LIKE :pattern ESCAPE '\'
+        WHERE titleNormalized LIKE :pattern ESCAPE '\'
+           OR authorNormalized LIKE :pattern ESCAPE '\'
+           OR descriptionNormalized LIKE :pattern ESCAPE '\'
         ORDER BY sortOrder, createdAt
         LIMIT 100
         """
@@ -37,6 +52,9 @@ interface BookDao {
 
     @Query("DELETE FROM books WHERE id = :bookId")
     suspend fun deleteById(bookId: String)
+
+    @Query("SELECT COUNT(*) FROM books")
+    suspend fun count(): Int
 
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM books")
     suspend fun nextSortOrder(): Int

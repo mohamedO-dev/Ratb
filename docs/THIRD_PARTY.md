@@ -36,4 +36,12 @@ explicit user action. No model is committed to this repository.
 ## Content
 
 Bundled azkar are content, not third-party code, and follow the separate gate in
-[`CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md). No azkar are bundled in M1.
+[`CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md).
+
+The M2 debug source set contains a 3-zekr sample copied verbatim from
+[`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) (MIT). The
+upstream license text is stored beside the asset at
+`data/src/debug/assets/content/hisn_al_muslim_sample.LICENSE.txt`; source commit,
+checksums, attribution, and unreviewed status are recorded in
+[`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md). Release builds do not include this
+sample. The full book is not bundled.

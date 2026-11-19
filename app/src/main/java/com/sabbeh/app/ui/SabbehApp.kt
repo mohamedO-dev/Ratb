@@ -1,9 +1,14 @@
+@file:Suppress("LongMethod", "LongParameterList")
+
 package com.sabbeh.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -19,38 +24,58 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.sabbeh.app.R
+import com.sabbeh.app.ui.book.BookDetailScreen
+import com.sabbeh.app.ui.book.BookEditorScreen
+import com.sabbeh.app.ui.importer.ImportScreen
+import com.sabbeh.app.ui.library.LibraryScreen
 import com.sabbeh.app.ui.navigation.SabbehDestination
+import com.sabbeh.app.ui.navigation.SabbehRoutes
 import com.sabbeh.app.ui.screens.PlaceholderScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
+import com.sabbeh.app.ui.zekr.ZekrEditorScreen
 
 @Composable
 fun SabbehApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isNested = currentRoute != null &&
+        currentRoute !in SabbehDestination.entries.map { it.route }
 
     Scaffold(
         modifier = modifier,
-        topBar = { SabbehTopBar() },
-        bottomBar = {
-            SabbehBottomBar(
-                currentRoute = currentRoute,
-                onNavigate = { destination ->
-                    navController.navigate(destination.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+        topBar = {
+            SabbehTopBar(
+                onBack = if (isNested) {
+                    { navController.popBackStack() }
+                } else {
+                    null
                 }
             )
+        },
+        bottomBar = {
+            if (!isNested) {
+                SabbehBottomBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { destination ->
+                        navController.navigate(destination.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         SabbehNavHost(
@@ -62,8 +87,18 @@ fun SabbehApp(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SabbehTopBar() {
+private fun SabbehTopBar(onBack: (() -> Unit)?) {
     TopAppBar(
+        navigationIcon = {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back)
+                    )
+                }
+            }
+        },
         title = {
             Column {
                 Text(
@@ -119,11 +154,19 @@ private fun SabbehNavHost(navController: NavHostController, modifier: Modifier =
             )
         }
         composable(SabbehDestination.LIBRARY.route) {
-            PlaceholderScreen(
-                title = stringResource(R.string.library_title),
-                description = stringResource(R.string.library_placeholder),
-                icon = SabbehDestination.LIBRARY.icon,
-                testTag = "library_screen"
+            LibraryScreen(
+                onBookClick = { bookId ->
+                    navController.navigate(SabbehRoutes.book(bookId))
+                },
+                onAddBook = {
+                    navController.navigate(SabbehRoutes.bookEditor())
+                },
+                onEditBook = { bookId ->
+                    navController.navigate(SabbehRoutes.bookEditor(bookId))
+                },
+                onImport = {
+                    navController.navigate(SabbehRoutes.IMPORT)
+                }
             )
         }
         composable(SabbehDestination.STATS.route) {
@@ -136,6 +179,58 @@ private fun SabbehNavHost(navController: NavHostController, modifier: Modifier =
         }
         composable(SabbehDestination.SETTINGS.route) {
             SettingsScreen()
+        }
+        composable(
+            route = SabbehRoutes.BOOK,
+            arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+        ) {
+            BookDetailScreen(
+                onEditBook = { bookId ->
+                    navController.navigate(SabbehRoutes.bookEditor(bookId))
+                },
+                onAddZekr = { bookId ->
+                    navController.navigate(SabbehRoutes.zekrEditor(bookId))
+                },
+                onEditZekr = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.zekrEditor(bookId, zekrId))
+                }
+            )
+        }
+        composable(
+            route = SabbehRoutes.BOOK_EDITOR,
+            arguments = listOf(
+                navArgument("bookId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) {
+            BookEditorScreen(
+                onSaved = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = SabbehRoutes.ZEKR_EDITOR,
+            arguments = listOf(
+                navArgument("bookId") { type = NavType.StringType },
+                navArgument("zekrId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) {
+            ZekrEditorScreen(
+                onSaved = { navController.popBackStack() }
+            )
+        }
+        composable(SabbehRoutes.IMPORT) {
+            ImportScreen(
+                onImported = { bookId ->
+                    navController.navigate(SabbehRoutes.book(bookId)) {
+                        popUpTo(SabbehRoutes.IMPORT) { inclusive = true }
+                    }
+                }
+            )
         }
     }
 }

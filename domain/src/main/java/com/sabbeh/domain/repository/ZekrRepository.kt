@@ -8,7 +8,7 @@ interface ZekrRepository {
 
     fun observeZekr(zekrId: String): Flow<Zekr?>
 
-    fun searchZekrs(normalizedQuery: String): Flow<List<Zekr>>
+    fun searchZekrs(query: String): Flow<List<Zekr>>
 
     suspend fun getZekr(zekrId: String): Zekr?
 
@@ -17,4 +17,6 @@ interface ZekrRepository {
     suspend fun deleteZekr(zekrId: String)
 
     suspend fun reorderZekrs(bookId: String, orderedZekrIds: List<String>)
+
+    suspend fun nextOrderIndex(bookId: String): Int
 }

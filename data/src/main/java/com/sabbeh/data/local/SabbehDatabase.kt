@@ -21,7 +21,7 @@ import com.sabbeh.data.local.entity.ZekrProgressEntity
         ReviewLogEntity::class,
         DailyStatsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class SabbehDatabase : RoomDatabase() {

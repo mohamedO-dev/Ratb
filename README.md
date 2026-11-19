@@ -3,27 +3,36 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 1 complete.** The project builds, the database schema is
-> exported, the Arabic RTL shell runs, and the M1 tests pass. The app is not
-> release-ready: reader, search, ASR, review scheduling, and bundled content are
-> later milestones.
+> **Status: Milestone 2 complete.** The app now supports books/azkar CRUD,
+> Arabic-aware search, TXT/CSV/JSON import with preview, and a labelled
+> debug-only Hisn al-Muslim sample. It is still not release-ready: the reader,
+> ASR, review scheduling, and full reviewed content are later milestones.
 
-## What exists in M1
+## What exists in M2
 
-- Kotlin + Jetpack Compose Material 3 app shell with four destinations:
-  Today, Library, Stats, Settings.
+- Kotlin + Jetpack Compose Material 3 app with Today, Library, Stats, and
+  Settings destinations.
 - Arabic is the default locale; English is available from Settings. The switch
   is persisted and the activity is recreated with the chosen layout direction.
 - Amiri (display/zekr text) and Noto Naskh Arabic (UI copy) bundled under the
   SIL Open Font License.
-- Room v1 schema with books, azkar, progress, review logs, and daily stats;
-  foreign keys cascade; schema JSON committed under `data/schemas/`.
+- Room **v2** with books, azkar, progress, review logs, and daily stats; foreign
+  keys cascade; v1→v2 migration and exported schemas committed under
+  `data/schemas/`.
+- Book and zekr CRUD, reorder, delete confirmation, read-only bundled books, and
+  attribution/report-error UI.
+- Tashkeel-insensitive Arabic search over normalized book and zekr shadow
+  columns, with escaped SQL `LIKE` wildcards and debounced library search.
+- TXT, CSV, and JSON import with preview, warnings/errors, file-size limits, and
+  a single transactional write. See
+  [`docs/IMPORT_FORMATS.md`](docs/IMPORT_FORMATS.md).
+- A **debug-only, unreviewed** 3-zekr Hisn al-Muslim sample from an MIT-licensed
+  dataset, seeded once under a stable `bundledKey`. Release builds omit it. See
+  [`docs/CONTENT_MANIFEST.md`](docs/CONTENT_MANIFEST.md).
 - Typed Preferences DataStore settings with validation and reset defaults.
 - Hilt dependency injection, pure JVM modules for domain/arabic/scheduler.
-- Content validation tooling and a documented review gate; **no azkar text is
-  bundled yet**.
-- JVM tests, Room instrumentation tests, and a Compose navigation smoke test;
-  RTL/English switching was manually smoke-tested; ktlint, detekt, and Android\n  lint are configured.
+- JVM tests, Room/migration/import instrumentation tests, and a Compose
+  navigation smoke test; ktlint, detekt, and Android lint are configured.
 
 ## Modules
 
@@ -31,9 +40,9 @@ Arabic-first, with no accounts, no backend, and no analytics.
 :app                 Compose UI, navigation, Hilt entry points, locale bootstrap
 :domain              Pure Kotlin repository interfaces and domain contracts
 :core:model          Shared domain models and validated settings defaults
-:core:arabic         Arabic normalization and matcher (implementation starts M4)
+:core:arabic         Arabic normalization (implemented); full recitation matcher starts M4
 :core:scheduler      Review scheduler and session planner (starts M7)
-:data                Room, DataStore, mappers, future importers/backup/ASR/audio
+:data                Room, DataStore, importers, repositories, future backup/ASR/audio
 ```
 
 `app → domain, data, core:*`; `data → domain, core:*`; pure modules have no
@@ -81,9 +90,10 @@ Instrumentation tests require a connected device or emulator:
 ./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-The app was smoke-tested on an API 36.1 emulator and is designed for the
-Xiaomi Mi 9T / Android 11 test device described in
-[`docs/DEVICE_SETUP.md`](docs/DEVICE_SETUP.md).
+The app is smoke-tested on an API 36.1 emulator. The Xiaomi Mi 9T / Android 11
+test device is documented, but its M2 run is pending: MIUI returned
+`INSTALL_FAILED_USER_RESTRICTED` and the device later disconnected. Specify
+`ANDROID_SERIAL` when both are connected.
 
 ## Privacy and offline behavior
 
@@ -105,13 +115,17 @@ Bundled azkar are treated as a release-gated asset:
 
 No candidate text is copied from memory. The current candidate is
 [`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) (MIT), but it
-has **not** passed the qualified review gate. See
-[`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md).
+has **not** passed the qualified review gate. Only the labelled 3-zekr debug
+sample is present; release builds contain no azkar text. See
+[`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md) and
+[`docs/CONTENT_MANIFEST.md`](docs/CONTENT_MANIFEST.md).
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Content pipeline](docs/CONTENT_PIPELINE.md)
+- [Content manifest](docs/CONTENT_MANIFEST.md)
+- [Import formats](docs/IMPORT_FORMATS.md) (and `docs/import-schema.json`)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Third-party assets](docs/THIRD_PARTY.md)
 - [Implementation plan](PLAN.md)

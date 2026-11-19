@@ -24,8 +24,8 @@ interface ZekrDao {
         """
         SELECT * FROM azkar
         WHERE arabicTextNormalized LIKE :pattern ESCAPE '\'
-           OR IFNULL(translation, '') LIKE :pattern ESCAPE '\'
-           OR IFNULL(category, '') LIKE :pattern ESCAPE '\'
+           OR translationNormalized LIKE :pattern ESCAPE '\'
+           OR categoryNormalized LIKE :pattern ESCAPE '\'
         ORDER BY bookId, orderIndex
         LIMIT 100
         """
