@@ -1,6 +1,6 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Milestones 1–3 complete; awaiting go-ahead for Milestone 4
+**Status:** Milestones 1–4 complete; awaiting go-ahead for Milestone 5
 **Date:** 2026-11-19  
 **App name:** **سبٍح / Sabbeh** (confirmed)
 
@@ -573,9 +573,29 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
   phone media controls work; commit.
 
 ### M4 — `ArabicTextMatcher`
-- Normalizer, tokenizer, alignment, scoring, grade mapping, config.
-- Exhaustive Arabic test suite + docs.
-- **Exit:** pure module tests green, coverage target met; no Android dependencies; commit.
+**Status: complete.** Verified as a pure JVM module; no Android dependencies.
+
+- Configurable normalizer pipeline (NFKC, tashkeel/marks/tatweel, digits, Arabic
+  letter folding, punctuation, whitespace) with ta-marbuta and standalone-hamza
+  options; default parity tested against Room search normalization.
+- Source-indexed tokenizer, including NFKC ligature expansion such as `ﷺ`.
+- Deterministic global word alignment using Needleman–Wunsch with normalized
+  Levenshtein substitution costs; stable tie-breaking and low-similarity
+  missed/extra row expansion for per-word feedback.
+- Weighted score with near-match credit and capped extra-word penalties; pass
+  threshold independent from `AGAIN/HARD/GOOD/EASY` grade mapping. Empty input
+  and empty expected/transcript behavior are defined and tested.
+- Validated `MatcherConfig` / `GradeThresholds`; shared `RecallGrade` from
+  `:core:model`; no wall-clock, randomness, I/O, or Android API use.
+- 44 `:core:arabic` tests (70 JVM tests total) cover normalization, tokenizer
+  source mapping, similarity, all alignment statuses, score bounds, grade and
+  config boundaries, search parity, ligatures, deterministic repeats, and
+  seeded randomized cases. JaCoCo reports **199/199 branches (100%)**, above
+  the 90% target; coverage tooling is opt-in with `-Pcoverage` so normal tests
+  work offline. CI enforces it.
+- Docs: [`docs/ARABIC_MATCHING.md`](docs/ARABIC_MATCHING.md).
+- **Exit:** `:core:arabic` tests and coverage verification green; ktlint, detekt,
+  lint, and debug/release builds green; no Android dependencies; commit.
 
 ### M5 — ASR interface, on-device engine, model manager, evaluation
 - `SpeechRecognizerEngine` + events/errors; Vosk engine; whisper.cpp evaluation spike; Android SpeechRecognizer fallback.
@@ -634,7 +654,7 @@ Decided so far:
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
 3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED`; see `docs/DEVICE_SETUP.md`. M3 verification also used the API 36.1 emulator. Real-device ASR/mic/TTS tests still need a successful install before M5.
 
-Still needed before M4 / release:
+Still needed before M5 / release:
 
 4. **Car scope (deferred).** Phone work is approved; car work remains deferred. There is no compliant Android Auto way to do in-car mic capture/grading while driving (see §11.2). Choose one when M8 is scheduled:
    - **A (recommended):** ship the media + listen-and-repeat car experience now; phone remains the full product.
@@ -645,7 +665,7 @@ Still needed before M4 / release:
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 
-M1–M3 are complete. M3 awaits review; reply with a go-ahead for M4 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
+M1–M4 are complete. M4 awaits review; reply with a go-ahead for M5 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
 
 ---
 

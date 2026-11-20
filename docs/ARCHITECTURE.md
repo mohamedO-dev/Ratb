@@ -25,6 +25,9 @@
 
 :domain
  └── :core:model, :core:arabic, :core:scheduler
+
+:core:arabic
+ └── :core:model
 ```
 
 `core:model`, `core:arabic`, `core:scheduler`, and `domain` are Kotlin/JVM
@@ -63,6 +66,23 @@ ReaderScreen → ReaderViewModel → AudioResolver
 network-only voices. `PlaybackConnection` is a Hilt singleton so playback
 survives reader navigation; the media session keeps the notification and
 external controls alive. See [AUDIO_PLAYBACK.md](AUDIO_PLAYBACK.md).
+
+M4 adds the pure matching pipeline in `:core:arabic`:
+
+```text
+expected text ─┐
+               ├─ ArabicTokenizer (NFKC + normalization, source indices)
+transcript ────┘
+               → Needleman–Wunsch alignment (normalized Levenshtein cost)
+               → AlignmentCounts + score + pass/grade
+               → MatchResult (per-word status/similarity + token lists)
+```
+
+`ArabicTextMatcher` has no Android, clock, randomness, or I/O dependency. Its
+default normalization is parity-tested against the Room search pipeline.
+`MatcherConfig` validates pass/grade thresholds and exposes `GradeThresholds`;
+the UI will consume the shared `RecallGrade` from `:core:model` in M6. See
+[ARABIC_MATCHING.md](ARABIC_MATCHING.md).
 
 ## Room v2
 
@@ -154,10 +174,14 @@ bootstrap preference mirrored for startup.
   English switching, TTS, attached audio, media controls, repeat, and reader
   settings were smoke-tested manually on the emulator.
 - `:domain` and `:core:arabic`: pure JVM tests for `RepeatController`,
-  `TtsCacheKey`, settings validation, and Arabic display stripping.
-- Future: repository/ViewModel tests with coroutine test dispatchers, matcher
-  and scheduler simulations, import/backup round-trips, and accessibility/RTL
-  checks.
+  `TtsCacheKey`, settings validation, Arabic display stripping, normalization,
+  tokenization, alignment, scoring, grade boundaries, config validation, and
+  seeded randomized matcher cases.
+- `:core:arabic` has opt-in JaCoCo verification with a 90% branch limit; the
+  current matcher result is 100% (199/199 branches). CI runs it with
+  `-Pcoverage`. See [ARABIC_MATCHING.md](ARABIC_MATCHING.md#verification).
+- Future: repository/ViewModel tests with coroutine test dispatchers, scheduler
+  simulations, import/backup round-trips, and accessibility/RTL checks.
 
 ## Security and privacy boundaries
 

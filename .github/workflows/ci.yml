@@ -37,7 +37,7 @@ jobs:
           python3 tools/test_validate_content.py
 
       - name: Static analysis and JVM tests
-        run: ./gradlew ktlintCheck detekt lintDebug test assembleDebug
+        run: ./gradlew ktlintCheck detekt lintDebug test :core:arabic:jacocoTestCoverageVerification -Pcoverage assembleDebug
 
       - name: Upload reports
         if: always()

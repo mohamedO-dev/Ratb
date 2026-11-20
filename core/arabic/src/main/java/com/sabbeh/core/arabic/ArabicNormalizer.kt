@@ -4,23 +4,39 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Arabic normalization used for search shadow columns and query strings.
+ * Options for the shared Arabic normalization pipeline.
  *
- * This is intentionally deterministic and independent of Android. The full
- * recitation matcher in M4 will add token alignment and scoring on top of this
- * pipeline.
+ * Search always uses [Default]. Recitation matching may opt out of ta-marbuta
+ * unification or remove a standalone hamza, depending on the ASR engine's
+ * output conventions.
+ */
+data class ArabicNormalizationOptions(
+    val unifyTaMarbuta: Boolean = true,
+    val removeStandaloneHamza: Boolean = false
+) {
+    companion object {
+        val Default = ArabicNormalizationOptions()
+    }
+}
+
+/**
+ * Arabic normalization used for search shadow columns and recitation matching.
+ *
+ * The pipeline is deterministic and independent of Android: NFKC, lowercase,
+ * tashkeel/Quranic-mark/tatweel removal, digit folding, letter unification,
+ * punctuation removal, and whitespace collapse.
  */
 object ArabicNormalizer {
+    private const val STANDALONE_HAMZA = 'ء'
     private val WHITESPACE = Regex("\\s+")
 
-    fun normalizeForSearch(input: String): String {
-        val normalized = Normalizer.normalize(input, Normalizer.Form.NFKC)
-            .lowercase(Locale.ROOT)
-            .mapNotNull(::normalizeChar)
-            .joinToString(separator = "")
+    fun normalizeForSearch(input: String): String =
+        normalize(input, ArabicNormalizationOptions.Default)
 
-        return normalized.replace(WHITESPACE, " ").trim()
-    }
+    fun normalizeForMatching(
+        input: String,
+        options: ArabicNormalizationOptions = ArabicNormalizationOptions.Default
+    ): String = normalize(input, options)
 
     fun escapeLikePattern(input: String): String = buildString(input.length) {
         input.forEach { character ->
@@ -35,10 +51,20 @@ object ArabicNormalizer {
 
     fun toLikePattern(normalizedQuery: String): String = "%${escapeLikePattern(normalizedQuery)}%"
 
-    private fun normalizeChar(character: Char): Char? = when {
+    private fun normalize(input: String, options: ArabicNormalizationOptions): String {
+        val normalized = Normalizer.normalize(input, Normalizer.Form.NFKC)
+            .lowercase(Locale.ROOT)
+            .mapNotNull { character -> normalizeChar(character, options) }
+            .joinToString(separator = "")
+
+        return normalized.replace(WHITESPACE, " ").trim()
+    }
+
+    private fun normalizeChar(character: Char, options: ArabicNormalizationOptions): Char? = when {
         character.isWhitespace() -> ' '
         isIgnoredMark(character) -> null
-        else -> (normalizedDigit(character) ?: unifyLetter(character))
+        character == STANDALONE_HAMZA && options.removeStandaloneHamza -> null
+        else -> (normalizedDigit(character) ?: unifyLetter(character, options))
             .takeIf(Char::isLetterOrDigit)
     }
 
@@ -51,15 +77,16 @@ object ArabicNormalizer {
         else -> null
     }
 
-    private fun unifyLetter(character: Char): Char = when (character) {
-        'أ', 'إ', 'آ', 'ٱ' -> 'ا'
-        'ى', 'ی' -> 'ي'
-        'ة' -> 'ه'
-        'ؤ' -> 'و'
-        'ئ' -> 'ي'
-        'ک' -> 'ك'
-        else -> character
-    }
+    private fun unifyLetter(character: Char, options: ArabicNormalizationOptions): Char =
+        when (character) {
+            'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+            'ى', 'ی' -> 'ي'
+            'ة' -> if (options.unifyTaMarbuta) 'ه' else 'ة'
+            'ؤ' -> 'و'
+            'ئ' -> 'ي'
+            'ک' -> 'ك'
+            else -> character
+        }
 
     private val IGNORED_RANGES = listOf(
         '\u0610'..'\u061A',

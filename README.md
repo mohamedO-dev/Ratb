@@ -3,14 +3,16 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 3 complete.** The app supports books/azkar CRUD,
+> **Status: Milestone 4 complete.** The app supports books/azkar CRUD,
 > Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, and
 > an offline reader with attached audio, local Arabic TTS, repeat, speed, media
-> controls, font/tashkeel/hide-level controls, and light/dark/system themes. It
-> is still not release-ready: ASR, review scheduling, Android Auto, and full
+> controls, font/tashkeel/hide-level controls, and light/dark/system themes. A
+> pure JVM `ArabicTextMatcher` now provides deterministic normalization, word
+> alignment, per-word feedback, scoring, and grade mapping. It is still not
+> release-ready: ASR, recitation UI, review scheduling, Android Auto, and full
 > reviewed content are later milestones.
 
-## What exists in M3
+## What exists in M4
 
 - Kotlin + Jetpack Compose Material 3 app with Today, Library, Stats, and
   Settings destinations.
@@ -40,9 +42,19 @@ Arabic-first, with no accounts, no backend, and no analytics.
 - Audio attachment for user books via persistable SAF URI, with broken-file
   handling and removal.
 - Typed Preferences DataStore settings with validation and reset defaults.
-- Hilt dependency injection, pure JVM modules for domain/arabic/scheduler/audio.
-- 37 JVM tests, Room/migration/import instrumentation tests, and Compose
-  navigation smoke tests; ktlint, detekt, and Android lint are configured.
+- Pure `ArabicTextMatcher` with NFKC normalization, tashkeel/digit/variant
+  folding, source-indexed tokenization, Needleman–Wunsch word alignment,
+  near-match credit, extra-word penalties, pass/grade output, and validated
+  `MatcherConfig`/`GradeThresholds`. No Android dependency. See
+  [`docs/ARABIC_MATCHING.md`](docs/ARABIC_MATCHING.md).
+- Matching and search normalization share a parity-tested default pipeline;
+  configured options can preserve ta-marbuta or remove standalone hamza.
+- 44 `:core:arabic` tests cover normalization, tokenization, similarity,
+  alignment, scoring, grade boundaries, config validation, and seeded randomized
+  cases. JaCoCo branch coverage is 199/199 (100%), above the 90% target.
+- 70 JVM tests in total, plus Room/migration/import instrumentation tests and
+  Compose navigation smoke tests; ktlint, detekt, and Android lint are
+  configured.
 
 ## Modules
 
@@ -50,13 +62,14 @@ Arabic-first, with no accounts, no backend, and no analytics.
 :app                 Compose UI, navigation, Hilt entry points, locale bootstrap
 :domain              Pure Kotlin repository interfaces, repeat controller, TTS cache keys
 :core:model          Shared domain models and validated settings defaults
-:core:arabic         Arabic normalization and display-only tashkeel stripping
+:core:arabic         Arabic normalization, display stripping, tokenizer, matcher, and scoring
 :core:scheduler      Review scheduler and session planner (starts M7)
 :data                Room, DataStore, importers, repositories, future backup/ASR/audio
 ```
 
-`app → domain, data, core:*`; `data → domain, core:*`; pure modules have no
-Android dependency. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+`app → domain, data, core:*`; `data → domain, core:*`; `core:arabic →
+core:model`; pure modules have no Android dependency. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Toolchain
 
@@ -92,6 +105,9 @@ adb shell am start -n com.sabbeh.app/.MainActivity
 ./gradlew test                 # JVM tests
 ./gradlew ktlintCheck detekt lintDebug
 ./gradlew :app:assembleDebug
+
+# Opt-in coverage verification (JaCoCo; 90% branch target for :core:arabic)
+./gradlew :core:arabic:test -Pcoverage :core:arabic:jacocoTestCoverageVerification
 ```
 
 Instrumentation tests require a connected device or emulator:
@@ -141,6 +157,7 @@ sample is present; release builds contain no azkar text. See
 - [Content pipeline](docs/CONTENT_PIPELINE.md)
 - [Content manifest](docs/CONTENT_MANIFEST.md)
 - [Import formats](docs/IMPORT_FORMATS.md) (and `docs/import-schema.json`)
+- [Arabic matching](docs/ARABIC_MATCHING.md)
 - [Audio playback and TTS](docs/AUDIO_PLAYBACK.md)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Third-party assets](docs/THIRD_PARTY.md)
