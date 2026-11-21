@@ -298,4 +298,5 @@
     <string name="notification_channel_description">تذكير يومي بمراجعة الأذكار</string>
     <string name="notification_title">حان وقت مراجعة الأذكار</string>
     <string name="notification_body">افتح صبّح لمراجعة ما حان موعده.</string>
+    <string name="auto_library_title">صبّح</string>
 </resources>

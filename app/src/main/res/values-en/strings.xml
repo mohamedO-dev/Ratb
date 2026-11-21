@@ -297,4 +297,5 @@
     <string name="notification_channel_description">Daily reminder to review your azkar</string>
     <string name="notification_title">Time to review your azkar</string>
     <string name="notification_body">Open Sabbeh to review what is due.</string>
+    <string name="auto_library_title">Sabbeh</string>
 </resources>

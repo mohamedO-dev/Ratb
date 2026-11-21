@@ -13,6 +13,17 @@ Arabic-first, with no accounts, no backend, and no analytics.
 > WorkManager reminder. It is still not release-ready: Android Auto, backup,
 > statistics, and full reviewed content are later milestones.
 
+## What exists in M8
+
+- `PlaybackService` is a Media3 `MediaLibraryService`: Android Auto can browse
+  books → azkar, play an attached recording with standard transport controls,
+  and use media voice search over normalized Arabic text.
+- The browse tree is pure `:domain` code with unit tests; unrecorded azkar are
+  browsable but not playable because there is no synthesis.
+- Manifest Auto metadata and [`docs/ANDROID_AUTO.md`](docs/ANDROID_AUTO.md)
+  (policy, DHU setup, limitations). The DHU run is still pending because the SDK
+  extra is not installed on this workstation.
+
 ## What exists in M7
 
 - Pure `:core:scheduler`: near steps (1 min, 10 min, 1 h, same evening), SM-2

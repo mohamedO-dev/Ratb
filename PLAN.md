@@ -634,7 +634,15 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
   worker logic and settings, not by waiting for a real daily alarm.
 
 ### M8 — Android Auto
-**Status: in progress.**
+**Status: complete except DHU verification (2026-11-21).**
+- `PlaybackService` is now a Media3 `MediaLibraryService` with a browsable
+  books → azkar tree, playable attached recordings, and normalized Arabic media
+  search built by the pure, unit-tested `AutoLibrary`.
+- Auto media manifest metadata and `automotive_app_desc.xml` added;
+  `docs/ANDROID_AUTO.md` records the policy findings, DHU steps, and limits
+  (no in-car mic/grading, recorded audio only).
+- **Open:** the DHU SDK extra is not installed, so the head-unit run has not
+  happened. The service builds and the browse tree is tested on the JVM.
 - `MediaLibraryService`/`MediaSession`/ExoPlayer; browse tree; playback/repeat/next/previous; media search/voice; listen-and-repeat practice track; manifest.
 - `docs/ANDROID_AUTO.md` policy findings + DHU setup; DHU test run.
 - **Exit:** DHU browse/play/next/voice search works; car restrictions documented; commit.
