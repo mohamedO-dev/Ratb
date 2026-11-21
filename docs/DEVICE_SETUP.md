@@ -142,19 +142,6 @@ The phone and workstation must be on the same network. Wireless ADB disconnects 
 
 ---
 
-## 6. Arabic TTS for listen-mode testing
-
-Out of the box, many phones have no Arabic TTS voice.
-
-1. **Settings → System → Languages & input → Text-to-speech output**.
-2. Choose **Google Text-to-Speech** (or the installed engine).
-3. Tap the gear icon → **Install voice data** → **Arabic** → install.
-4. Set **Language** to Arabic in the TTS settings for a quick test.
-5. Install the **Speech Services by Google** app if the engine is missing.
-
-The app will detect a missing Arabic voice and show an install guide, but installing it now saves time during Milestone 3.
-
----
 
 ## 6a. ASR model download and microphone test (M5)
 

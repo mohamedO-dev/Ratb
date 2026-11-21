@@ -20,11 +20,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class AsrTestUiState(
     val engine: AsrEngine = AsrEngine.VOSK,
     val isStarting: Boolean = false,
     val isListening: Boolean = false,
+    val isStopping: Boolean = false,
     val partial: String = "",
     val finalText: String? = null,
     val amplitude: Float = 0f,
@@ -49,12 +51,15 @@ constructor(
     private var engine: SpeechRecognizerEngine? = null
     private var eventJob: Job? = null
     private var startJob: Job? = null
+    private var stopJob: Job? = null
 
     fun start() {
         if (uiState.value.isStarting || uiState.value.isListening) return
+        stopJob?.cancel()
         uiState.update {
             it.copy(
                 isStarting = true,
+                isStopping = false,
                 error = null,
                 partial = "",
                 finalText = null,
@@ -88,7 +93,23 @@ constructor(
 
     fun stop() {
         val active = engine ?: return
-        viewModelScope.launch { active.stop() }
+        if (uiState.value.isStopping) return
+        uiState.update { it.copy(isStopping = true) }
+        stopJob?.cancel()
+        stopJob = viewModelScope.launch {
+            val stopped = withTimeoutOrNull(UI_STOP_TIMEOUT_MILLIS) {
+                runCatching { active.stop() }
+                true
+            } ?: false
+            if (!stopped) {
+                // The engine did not wind down in time; abort the session so the
+                // microphone is released and the button cannot stay stuck.
+                withTimeoutOrNull(CANCEL_TIMEOUT_MILLIS) { runCatching { active.cancel() } }
+            }
+            uiState.update {
+                it.copy(isStarting = false, isListening = false, isStopping = false, amplitude = 0f)
+            }
+        }
     }
 
     fun cancel() {
@@ -111,13 +132,14 @@ constructor(
     override fun onCleared() {
         eventJob?.cancel()
         startJob?.cancel()
+        stopJob?.cancel()
         val active = engine
         if (active != null) {
             // viewModelScope is already cancelled here; microphone teardown must
-            // still run, so use a detached one-shot coroutine.
+            // still run, so use a detached one-shot coroutine. Do not close the
+            // shared engine: its model cache must stay reusable for recite mode.
             CoroutineScope(Dispatchers.Default).launch {
                 runCatching { active.cancel() }
-                runCatching { active.close() }
             }
         }
         super.onCleared()
@@ -130,6 +152,7 @@ constructor(
                     engine = event.engine,
                     isStarting = false,
                     isListening = true,
+                    isStopping = false,
                     error = null
                 )
                 is AsrEvent.Partial -> state.copy(
@@ -141,22 +164,30 @@ constructor(
                     finalText = event.text,
                     partial = "",
                     isListening = false,
-                    isStarting = false
+                    isStarting = false,
+                    isStopping = false
                 )
                 is AsrEvent.Amplitude -> state.copy(amplitude = event.level)
                 AsrEvent.SilenceTimeout -> state.copy(
                     isListening = false,
                     isStarting = false,
+                    isStopping = false,
                     amplitude = 0f,
                     silenceTimedOut = true
                 )
                 is AsrEvent.Error -> state.copy(
                     isListening = false,
                     isStarting = false,
+                    isStopping = false,
                     amplitude = 0f,
                     error = event.error
                 )
             }
         }
+    }
+
+    private companion object {
+        const val UI_STOP_TIMEOUT_MILLIS = 6_000L
+        const val CANCEL_TIMEOUT_MILLIS = 2_000L
     }
 }

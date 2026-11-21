@@ -39,6 +39,7 @@ import com.sabbeh.app.ui.library.LibraryScreen
 import com.sabbeh.app.ui.navigation.SabbehDestination
 import com.sabbeh.app.ui.navigation.SabbehRoutes
 import com.sabbeh.app.ui.reader.ReaderScreen
+import com.sabbeh.app.ui.recite.ReciteScreen
 import com.sabbeh.app.ui.screens.PlaceholderScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
@@ -217,6 +218,9 @@ private fun SabbehNavHost(
                 },
                 onReadZekr = { bookId, zekrId ->
                     navController.navigate(SabbehRoutes.reader(bookId, zekrId))
+                },
+                onReciteZekr = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.recite(bookId, zekrId))
                 }
             )
         }
@@ -227,7 +231,20 @@ private fun SabbehNavHost(
                 navArgument("zekrId") { type = NavType.StringType }
             )
         ) {
-            ReaderScreen()
+            ReaderScreen(
+                onRecite = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.recite(bookId, zekrId))
+                }
+            )
+        }
+        composable(
+            route = SabbehRoutes.RECITE,
+            arguments = listOf(
+                navArgument("bookId") { type = NavType.StringType },
+                navArgument("zekrId") { type = NavType.StringType }
+            )
+        ) {
+            ReciteScreen()
         }
         composable(
             route = SabbehRoutes.BOOK_EDITOR,

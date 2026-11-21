@@ -79,7 +79,13 @@ enum class AsrError {
 data class AsrSessionConfig(
     val sampleRateHz: Int = DEFAULT_SAMPLE_RATE_HZ,
     val silenceTimeoutMillis: Long = DEFAULT_SILENCE_TIMEOUT_MILLIS,
-    val maxUtteranceMillis: Long = DEFAULT_MAX_UTTERANCE_MILLIS
+    val maxUtteranceMillis: Long = DEFAULT_MAX_UTTERANCE_MILLIS,
+    /**
+     * When set, the engine writes the captured 16 kHz mono PCM16 utterance to
+     * this app-private path as a WAV file. Engines delete the file on cancel or
+     * on a failed session, so only completed attempts are retained.
+     */
+    val recordingPath: String? = null
 ) {
     init {
         require(sampleRateHz in MIN_SAMPLE_RATE_HZ..MAX_SAMPLE_RATE_HZ) {

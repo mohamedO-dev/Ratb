@@ -1,6 +1,6 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Milestones 1–5 complete; awaiting go-ahead for Milestone 6
+**Status:** Milestones 1–6 complete; awaiting go-ahead for Milestone 7
 **Date:** 2026-11-21  
 **App name:** **سبٍح / Sabbeh** (confirmed)
 
@@ -18,7 +18,7 @@
 - Nine verified milestones; I stop after each and wait for your go-ahead.
 - **Car reality:** a production Android Auto app here must be a media app. Browsing/playback/repeat/listen-and-repeat are in. In-car microphone capture, automatic grading, and a custom "start review" voice command are **not permitted** for a production build and are descoped. The phone remains the full experience.
 - **Content reality:** حصن المسلم ships only after source/license verification and qualified review (candidate: MIT-licensed `asellam/HisnElMuslim`). Otherwise: importer + small sourced sample, and I tell you first.
-- **ASR reality:** evaluate Vosk (small ~100 MB / large ~318 MB) vs whisper.cpp, then choose with measured WER/latency/memory in `docs/ASR_EVALUATION.md`. Model is downloaded, not bundled.
+- **ASR reality:** measured Vosk (small/MGB-2) vs whisper.cpp in `docs/ASR_EVALUATION.md`; whisper.cpp small q5_1 is the default and Vosk remains selectable but low-accuracy. Models are downloaded, not bundled.
 - **Decisions needed before release:** appoint a qualified content reviewer and choose the car approach when M8 is scheduled (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
 
 ---
@@ -342,7 +342,11 @@ Engines are swappable and selected in settings.
 
 ---
 
-## 9. Audio, TTS, and media session
+## 9. Audio and media session
+
+> **Scope change (M6):** on-device TTS was removed from the product. The reader
+> now plays user-attached recordings only; ignore the TTS steps and cache rules
+> in this section. See `docs/AUDIO_PLAYBACK.md`.
 
 - **Audio resolver:**
   1. user-attached local audio (SAF `content://` with persisted permission) → ExoPlayer;
@@ -606,8 +610,15 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
 - **Measured:** whisper.cpp small q5_1 16.7% WER / 5.9% CER; Vosk small 95.8% (97.9% on device), MGB-2 77.1%. M6 default is whisper.cpp small; Vosk remains selectable and labelled low-accuracy.
 
 ### M6 — Recite mode and per-word feedback
-- Wire ASR → matcher; recitation screen; partial/final transcript; per-word colors/semantics; score/pass/grade; concealment levels; save attempt; optional recording retention.
+**Status:** complete (2026-11-21).
+- whisper.cpp v1.9.5 vendored into `:data`; CMake/NDK CPU build for `arm64-v8a` and `x86_64`; JNI model load/decode and shared idle-unload cache.
+- `AsrModelFormat` distinguishes Vosk ZIP trees from single-file GGML models; the installer verifies checksums, installs `<modelId>/model` or `<modelId>/model.bin`, and writes the manifest last.
+- Default engine `WHISPER` / `whisper-small-q5_1`; Vosk and the system recognizer remain selectable. Settings filters the catalog by engine, switches models on engine change, and exposes recording retention.
+- Recite screen: permission flow, partial/final transcript, amplitude, expected and transcript word feedback (matched/near/missed/extra), score/pass/grade, concealment/reveal, retry, and attempt save through `ReviewRepository` with `ReviewMode.RECITE` and no persisted transcript.
+- Optional app-private WAV retention per completed attempt; retry/delete removes the previous file and canceled/failed sessions delete theirs.
+- Pure `ArabicConcealment` and `RecitationFeedback` APIs shared with the reader; 188 JVM tests (0 failures) across the modules.
 - **Exit:** recite a zekr with tashkeel/hamza variations; feedback correct; score/grade shown; retry; tests + commit.
+- **Deferred verification:** on-phone whisper latency/memory and real microphone accuracy remain unmeasured until the Mi 9T accepts installs; emulator ASR benchmarking for whisper is also pending.
 
 ### M7 — Scheduler, dashboard, review session, notifications
 - `ReviewScheduler` + session planner + simulations; progress/log/stats persistence; Today dashboard; review session; settings; WorkManager reminders; notification permission.
@@ -663,11 +674,11 @@ Still needed before M5 / release:
    - **B:** A plus an optional **AAOS-only parked review** module added as M10 (full review when parked, media-only while driving).
    - **C:** A plus an experimental **templated media** branch for closed testing only, not production.
 5. **Content gate.** The source/commit/checksum/license are recorded, but qualified review is still pending. Who will do it? Until then, only the debug-only 3-zekr sample is present; release builds have no azkar text.
-6. **ASR default.** Decided by the M5 measurements in `docs/ASR_EVALUATION.md`: default to **whisper.cpp small q5_1 (181 MB download)**, with Vosk models optional and labelled low-accuracy for Quranic recitation. Nothing is bundled in the APK; download is Wi-Fi-only by default. whisper.cpp integration lands in M6.
+6. **ASR default.** Decided by the M5 measurements in `docs/ASR_EVALUATION.md`: default to **whisper.cpp small q5_1 (181 MB download)**, with Vosk models optional and labelled low-accuracy for Quranic recitation. Nothing is bundled in the APK; download is Wi-Fi-only by default. The whisper.cpp engine and model format landed in M6.
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 
-M1–M5 are complete. M5 awaits review; reply with a go-ahead for M6 plus a decision on item 5 when content work is scheduled. Items 4 and 7–8 remain as previously agreed.
+M1–M6 are complete. M6 awaits review; reply with a go-ahead for M7 plus a decision on item 5 when content work is scheduled. Items 4 and 7–8 remain as previously agreed.
 
 ---
 

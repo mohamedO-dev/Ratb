@@ -109,16 +109,24 @@ fun AsrTestScreen(modifier: Modifier = Modifier, viewModel: AsrTestViewModel = h
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !state.isStarting
+            enabled = !state.isStarting && !state.isStopping
         ) {
             Icon(
-                imageVector = if (state.isListening) Icons.Outlined.Stop else Icons.Outlined.Mic,
+                imageVector = if (state.isListening || state.isStopping) {
+                    Icons.Outlined.Stop
+                } else {
+                    Icons.Outlined.Mic
+                },
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
             Text(
                 text = stringResource(
-                    if (state.isListening) R.string.asr_test_stop else R.string.asr_test_start
+                    when {
+                        state.isStopping -> R.string.asr_test_stopping
+                        state.isListening -> R.string.asr_test_stop
+                        else -> R.string.asr_test_start
+                    }
                 ),
                 modifier = Modifier.padding(start = 8.dp, end = 8.dp)
             )
@@ -135,9 +143,15 @@ fun AsrTestScreen(modifier: Modifier = Modifier, viewModel: AsrTestViewModel = h
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        if (state.isListening) {
+        if (state.isListening || state.isStopping) {
             Text(
-                text = stringResource(R.string.asr_test_listening),
+                text = stringResource(
+                    if (state.isStopping) {
+                        R.string.asr_test_stopping
+                    } else {
+                        R.string.asr_test_listening
+                    }
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )

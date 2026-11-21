@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,6 +38,7 @@ import com.sabbeh.core.model.AppSettings
 import com.sabbeh.core.model.AsrEngine
 import com.sabbeh.domain.asr.AsrDownloadError
 import com.sabbeh.domain.asr.AsrDownloadState
+import com.sabbeh.domain.asr.AsrModelCatalog
 import com.sabbeh.domain.asr.AsrModelStatus
 
 @Composable
@@ -76,7 +78,15 @@ fun AsrSettingsCard(
                 SELECTABLE_ENGINES.forEach { engine ->
                     FilterChip(
                         selected = settings.asrEngine == engine,
-                        onClick = { onUpdateSettings { it.copy(asrEngine = engine) } },
+                        onClick = {
+                            onUpdateSettings { current ->
+                                current.copy(
+                                    asrEngine = engine,
+                                    asrModelId = AsrModelCatalog.defaultFor(engine)?.id
+                                        ?: current.asrModelId
+                                )
+                            }
+                        },
                         label = { Text(engineLabel(engine)) }
                     )
                 }
@@ -90,17 +100,26 @@ fun AsrSettingsCard(
                 )
             }
 
-            if (settings.asrEngine == AsrEngine.VOSK) {
-                Text(
-                    text = stringResource(R.string.asr_vosk_accuracy_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (settings.asrEngine != AsrEngine.SYSTEM) {
+                if (settings.asrEngine == AsrEngine.VOSK) {
+                    Text(
+                        text = stringResource(R.string.asr_vosk_accuracy_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (settings.asrEngine == AsrEngine.WHISPER) {
+                    Text(
+                        text = stringResource(R.string.asr_whisper_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Text(
                     text = stringResource(R.string.asr_model_catalog),
                     style = MaterialTheme.typography.titleSmall
                 )
-                models.filter { it.model.engine == AsrEngine.VOSK }.forEach { status ->
+                models.filter { it.model.engine == settings.asrEngine }.forEach { status ->
                     ModelRow(
                         status = status,
                         active = settings.asrModelId == status.model.id,
@@ -145,6 +164,27 @@ fun AsrSettingsCard(
                         }
                     )
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.asr_save_recordings))
+                    Text(
+                        text = stringResource(R.string.asr_save_recordings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = settings.saveRecordings,
+                    onCheckedChange = { checked ->
+                        onUpdateSettings { it.copy(saveRecordings = checked) }
+                    },
+                    modifier = Modifier.testTag("asr_save_recordings")
+                )
             }
 
             val failure = downloadState as? AsrDownloadState.Failed
@@ -326,4 +366,4 @@ private fun downloadErrorText(error: AsrDownloadError): String = stringResource(
     }
 )
 
-private val SELECTABLE_ENGINES = listOf(AsrEngine.VOSK, AsrEngine.SYSTEM)
+private val SELECTABLE_ENGINES = listOf(AsrEngine.WHISPER, AsrEngine.VOSK, AsrEngine.SYSTEM)

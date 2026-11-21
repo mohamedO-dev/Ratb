@@ -32,6 +32,16 @@ python3 -m venv .venv && .venv/bin/pip install vosk
   --model /path/to/vosk-model-small-ar-0.3 \
   --out tools/asr-bench/.results/vosk-desktop.json
 
+# Nawah-ASR-60M (PyTorch desktop; model code not vendored)
+python3 -m venv /tmp/nawah-bench/venv
+/tmp/nawah-bench/venv/bin/pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+/tmp/nawah-bench/venv/bin/pip install tokenizers soundfile
+/tmp/nawah-bench/venv/bin/python tools/asr-bench/run_nawah.py \
+  --nawah-dir ~/Documents/code/voice_project/Nawah-ASR-60M-Max-Arabic \
+  --weights /path/to/nawah_asr_60m_max_arabic.pt \
+  --samples tools/asr-bench/.samples \
+  --out docs/asr-bench-results/nawah-60m.json
+
 # whisper.cpp (one CLI process per sample; subtracts measured model load)
 git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
 cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release

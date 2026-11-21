@@ -3,14 +3,40 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 5 complete.** The app supports books/azkar CRUD,
+> **Status: Milestone 6 complete.** The app supports books/azkar CRUD,
 > Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, an
-> offline reader with audio/TTS/repeat, and a pure JVM Arabic matcher. M5 adds a
-> swappable on-device ASR layer (Vosk engine plus system fallback), a resumable
-> checksum-verified model manager, a microphone test screen, and a measured
-> Vosk-vs-whisper.cpp evaluation. It is still not release-ready: whisper.cpp
-> integration, recite mode, review scheduling, Android Auto, and full reviewed
-> content are later milestones.
+> offline reader with audio/TTS/repeat, and a pure JVM Arabic matcher. M6 adds a
+> whisper.cpp JNI engine, the default `ggml-small-q5_1` model, and a recite
+> screen with partial/final transcripts, per-word feedback, score/grade,
+> concealment, retry, and optional recording retention. It is still not
+> release-ready: review scheduling, Android Auto, and full reviewed content are
+> later milestones.
+
+## What exists in M6
+
+- whisper.cpp v1.9.5 vendored into `:data` and built through CMake/NDK for
+  `arm64-v8a` and `x86_64`; only the CPU backend is enabled. A JNI wrapper loads
+  the GGML model once, decodes 16 kHz mono PCM16, and releases it through the
+  shared model cache.
+- Whisper is the default engine with `ggml-small-q5_1.bin` (181 MB download).
+  The model catalog carries a format per entry, and the installer handles both
+  Vosk ZIP trees and single-file GGML models.
+- Non-streaming whisper sessions publish throttled partial decodes while
+  capturing and one final decode when the utterance ends. Vosk and the Android
+  system recognizer remain selectable; Vosk is labelled low-accuracy.
+- Recite mode: microphone permission flow, live amplitude/partial transcript,
+  final transcript matched in memory, per-word green/amber/red/gray feedback for
+  expected and transcript words, score, pass indicator, grade, concealment and
+  reveal, and retry. Attempts are saved to the existing review log with
+  `ReviewMode.RECITE`; transcript text is not persisted.
+- Optional recording retention writes app-private 16 kHz mono WAV files only
+  when the setting is enabled. Starting a retry or deleting an attempt removes
+  the previous recording, and canceled/failed sessions leave no file behind.
+- ASR settings now filter the model catalog by engine, switch the default model
+  when the engine changes, and expose the recording-retention toggle.
+- 188 JVM tests (0 failures), including GGML install/checksum/path handling,
+  WAV writing, PCM buffering, concealment determinism, per-word feedback
+  grouping, and recite ViewModel matching/save/recording flows.
 
 ## What exists in M5
 
@@ -20,10 +46,10 @@ Arabic-first, with no accounts, no backend, and no analytics.
 - Vosk engine backed by a reusable model cache that loads off the main thread
   and releases the native model after an idle timeout; Android
   `SpeechRecognizer` fallback with an explicit network/privacy warning.
-- In-app model manager: pinned HTTPS catalog (small Arabic and MGB-2), Wi-Fi-only
-  default, progress, pause/resume via `Range` + `If-Range`, SHA-256 verification,
-  free-space check, atomic extraction, cancel/delete, and corruption recovery.
-  Downloads run in an application-scoped coroutine and survive navigation.
+- In-app model manager: pinned HTTPS catalog, Wi-Fi-only default, progress,
+  pause/resume via `Range` + `If-Range`, SHA-256 verification, free-space check,
+  atomic extraction, cancel/delete, and corruption recovery. Downloads run in an
+  application-scoped coroutine and survive navigation.
 - ASR section in Settings (engine, model catalog, download state, delete/make
   active, Wi-Fi-only toggle) and a microphone test screen reachable from it.
 - `INTERNET`/`ACCESS_NETWORK_STATE`/`RECORD_AUDIO` permissions; network is used
@@ -32,11 +58,8 @@ Arabic-first, with no accounts, no backend, and no analytics.
   on-device benchmark, and a desktop benchmark for Vosk and whisper.cpp.
 - Measured evaluation in [`docs/ASR_EVALUATION.md`](docs/ASR_EVALUATION.md):
   whisper.cpp small q5_1 wins at 16.7% WER / 5.9% CER, while Vosk small and
-  MGB-2 score 95.8% / 77.1%. **M6 default: whisper.cpp small**; Vosk stays
+  MGB-2 score 95.8% / 77.1%. M6 default is whisper.cpp small; Vosk stays
   selectable but is labelled low-accuracy for Quranic recitation.
-- 141 JVM tests (0 failures), including resume/checksum/install, network gating,
-  silence detection, result parsing, WAV parsing, and settings mapping, plus the
-  on-device transcription benchmark.
 
 ## What exists in M4
 
@@ -61,8 +84,9 @@ Arabic-first, with no accounts, no backend, and no analytics.
   [`docs/CONTENT_MANIFEST.md`](docs/CONTENT_MANIFEST.md).
 - Reader pager over a book's azkar, with font size, tashkeel toggle, deterministic
   hide levels, reveal, night mode, and persistent reader defaults.
-- Audio resolver with attached-audio precedence and on-device TTS. Only local
-  Arabic voices are used; TTS output is cached under app cache with a 200 MB cap.
+- Audio playback for user-attached recordings. The reader plays the recording
+  attached to a zekr and reports a clear error when none is attached; there is no
+  speech synthesis.
 - Media3 ExoPlayer + `MediaSessionService` playback, speed 0.5×–2.0×, a tested
   repeat state machine, media notification, and headset/notification controls.
 - Audio attachment for user books via persistable SAF URI, with broken-file
@@ -85,7 +109,7 @@ Arabic-first, with no accounts, no backend, and no analytics.
 
 ```
 :app                 Compose UI, navigation, Hilt entry points, locale bootstrap
-:domain              Pure Kotlin repository interfaces, repeat controller, TTS cache keys
+:domain              Pure Kotlin repository interfaces, repeat controller, cache keys
 :core:model          Shared domain models and validated settings defaults
 :core:arabic         Arabic normalization, display stripping, tokenizer, matcher, and scoring
 :core:scheduler      Review scheduler and session planner (starts M7)
@@ -141,12 +165,13 @@ Instrumentation tests require a connected device or emulator:
 ./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
 ```
 
-The app is smoke-tested on an API 36.1 emulator, including TTS, attached audio,
+The app is smoke-tested on an API 36.1 emulator, including attached audio,
 repeat, media controls, reader settings, process-restart persistence, and the
-M5 model download/transcription benchmark. The Xiaomi Mi 9T / Android 11 test
-device is documented, but installs still fail with MIUI
-`INSTALL_FAILED_USER_RESTRICTED` while the phone is locked. Specify
-`ANDROID_SERIAL` when more than one device is connected.
+M5 model download/transcription benchmark. M6 recite/whisper flows are covered
+by JVM tests; on-phone whisper latency and memory are still unmeasured because
+the Xiaomi Mi 9T / Android 11 test device continues to reject installs with MIUI
+`INSTALL_FAILED_USER_RESTRICTED` while locked. Specify `ANDROID_SERIAL` when
+more than one device is connected.
 
 ## Privacy and offline behavior
 
@@ -156,11 +181,15 @@ device is documented, but installs still fail with MIUI
   traffic is disabled and no telemetry endpoint exists. Speech audio never
   leaves the device when a downloaded local model is used.
 - Android backup is disabled; user-controlled JSON backup/restore arrives in M9.
-- Audio recordings and transcripts are not stored by default. The M5 mic test
-  keeps only the current in-memory transcript; the benchmark writes transcripts
-  only for public test audio pushed by the developer.
-- TTS uses only local, non-network voices. Synthesized audio stays in app-private
-  cache storage and is never uploaded.
+- Recitation transcripts are matched in memory and are never logged. A recite
+  attempt stores only its score, grade, duration, and review metadata.
+- Audio recordings are off by default. When "save recordings" is enabled, the
+  app keeps one app-private WAV per completed recite attempt; retrying or
+  deleting the attempt removes it, and canceled/failed sessions delete it too.
+  Android backup is disabled, so these files are not backed up. The benchmark
+  writes transcripts only for public test audio pushed by the developer.
+- Attached recordings are read in place from the persisted SAF URI and are never
+  copied or uploaded.
 - The media notification requires Android 13 notification permission; playback
   itself remains local.
 
@@ -188,7 +217,7 @@ sample is present; release builds contain no azkar text. See
 - [Content manifest](docs/CONTENT_MANIFEST.md)
 - [Import formats](docs/IMPORT_FORMATS.md) (and `docs/import-schema.json`)
 - [Arabic matching](docs/ARABIC_MATCHING.md)
-- [Audio playback and TTS](docs/AUDIO_PLAYBACK.md)
+- [Audio playback](docs/AUDIO_PLAYBACK.md)
 - [ASR evaluation](docs/ASR_EVALUATION.md)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Third-party assets](docs/THIRD_PARTY.md)

@@ -1,6 +1,7 @@
 package com.sabbeh.data.asr.store
 
 import com.sabbeh.core.model.AsrEngine
+import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -24,6 +25,17 @@ class ModelStoreTest {
         sha256 = "a".repeat(64),
         downloadBytes = 100,
         installedBytes = 200
+    )
+
+    private val whisperModel = AsrModelInfo(
+        id = "test-whisper",
+        engine = AsrEngine.WHISPER,
+        displayName = "Test whisper",
+        url = "https://example.invalid/model.bin",
+        sha256 = "c".repeat(64),
+        downloadBytes = 100,
+        installedBytes = 100,
+        format = AsrModelFormat.WHISPER_GGML
     )
 
     @org.junit.Before
@@ -101,11 +113,66 @@ class ModelStoreTest {
         assertFalse(store.modelDir(model.id).exists())
     }
 
-    private fun manifest(sha256: String) = ModelManifest(
-        modelId = model.id,
+    @Test
+    fun `a matching manifest and GGML file report installed`() {
+        store.installedModelFile(whisperModel.id).parentFile?.mkdirs()
+        store.installedModelFile(whisperModel.id).writeBytes(ByteArray(128))
+        store.writeManifest(whisperModel.id, manifestFor(whisperModel, whisperModel.sha256))
+
+        val status = store.status(whisperModel)
+
+        assertTrue(status.installed)
+        assertEquals(128L, status.installedBytes)
+        assertEquals(
+            store.installedModelFile(whisperModel.id).absolutePath,
+            store.installedPath(
+                whisperModel.id,
+                whisperModel.sha256,
+                AsrModelFormat.WHISPER_GGML
+            )?.absolutePath
+        )
+        assertNull(
+            store.installedPath(whisperModel.id, whisperModel.sha256, AsrModelFormat.VOSK_ZIP)
+        )
+    }
+
+    @Test
+    fun `a whisper manifest without the GGML file is not installed`() {
+        store.writeManifest(whisperModel.id, manifestFor(whisperModel, whisperModel.sha256))
+
+        assertFalse(store.status(whisperModel).installed)
+        assertNull(
+            store.installedPath(
+                whisperModel.id,
+                whisperModel.sha256,
+                AsrModelFormat.WHISPER_GGML
+            )
+        )
+    }
+
+    @Test
+    fun `a whisper file with a different checksum is not trusted`() {
+        store.installedModelFile(whisperModel.id).parentFile?.mkdirs()
+        store.installedModelFile(whisperModel.id).writeBytes(ByteArray(128))
+        store.writeManifest(whisperModel.id, manifestFor(whisperModel, "d".repeat(64)))
+
+        assertFalse(store.status(whisperModel).installed)
+        assertNull(
+            store.installedPath(
+                whisperModel.id,
+                whisperModel.sha256,
+                AsrModelFormat.WHISPER_GGML
+            )
+        )
+    }
+
+    private fun manifest(sha256: String) = manifestFor(model, sha256)
+
+    private fun manifestFor(info: AsrModelInfo, sha256: String) = ModelManifest(
+        modelId = info.id,
         sha256 = sha256,
-        downloadBytes = model.downloadBytes,
-        installedBytes = model.installedBytes,
+        downloadBytes = info.downloadBytes,
+        installedBytes = info.installedBytes,
         installedAtEpochMillis = 1_700_000_000_000L
     )
 }

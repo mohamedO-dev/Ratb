@@ -31,7 +31,7 @@ data class AppSettings(
     val showTashkeel: Boolean = true,
     val defaultHideLevel: HideLevel = HideLevel.SHOW_ALL,
     val playbackSpeed: Float = 1.0f,
-    val asrEngine: AsrEngine = AsrEngine.VOSK,
+    val asrEngine: AsrEngine = AsrEngine.WHISPER,
     val asrModelId: String = DEFAULT_ASR_MODEL_ID,
     val asrWifiOnly: Boolean = true,
     val saveRecordings: Boolean = false,
@@ -43,7 +43,7 @@ data class AppSettings(
         const val MAX_FONT_SIZE_SP = 48
         const val MIN_PLAYBACK_SPEED = 0.5f
         const val MAX_PLAYBACK_SPEED = 2.0f
-        const val DEFAULT_ASR_MODEL_ID = "vosk-small-ar-0.3"
+        const val DEFAULT_ASR_MODEL_ID = "whisper-small-q5_1"
 
         val Default = AppSettings()
     }

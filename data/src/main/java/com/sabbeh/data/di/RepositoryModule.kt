@@ -3,10 +3,12 @@ package com.sabbeh.data.di
 import com.sabbeh.data.content.BundledContentSeederImpl
 import com.sabbeh.data.importer.ImportRepositoryImpl
 import com.sabbeh.data.repository.BookRepositoryImpl
+import com.sabbeh.data.repository.ReviewRepositoryImpl
 import com.sabbeh.data.repository.ZekrRepositoryImpl
 import com.sabbeh.domain.content.BundledContentSeeder
 import com.sabbeh.domain.importer.ImportRepository
 import com.sabbeh.domain.repository.BookRepository
+import com.sabbeh.domain.repository.ReviewRepository
 import com.sabbeh.domain.repository.ZekrRepository
 import dagger.Binds
 import dagger.Module
@@ -24,6 +26,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindZekrRepository(repository: ZekrRepositoryImpl): ZekrRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReviewRepository(repository: ReviewRepositoryImpl): ReviewRepository
 
     @Binds
     @Singleton

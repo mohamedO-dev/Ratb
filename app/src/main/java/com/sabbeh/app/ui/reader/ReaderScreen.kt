@@ -3,10 +3,8 @@
 package com.sabbeh.app.ui.reader
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -33,6 +31,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Tune
@@ -74,16 +73,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.R
 import com.sabbeh.app.audio.PlaybackError
+import com.sabbeh.core.arabic.ArabicConcealment
 import com.sabbeh.core.arabic.ArabicTextFormatter
 import com.sabbeh.core.model.AppSettings
 import com.sabbeh.core.model.HideLevel
 import com.sabbeh.core.model.ThemeMode
 import com.sabbeh.core.model.Zekr
-import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReaderScreen(modifier: Modifier = Modifier, viewModel: ReaderViewModel = hiltViewModel()) {
+fun ReaderScreen(
+    onRecite: (bookId: String, zekrId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ReaderViewModel = hiltViewModel()
+) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showSettings by remember { mutableStateOf(false) }
@@ -156,13 +159,7 @@ fun ReaderScreen(modifier: Modifier = Modifier, viewModel: ReaderViewModel = hil
                         playbackError = state.playback.error.takeIf {
                             state.playback.currentZekrId == state.currentZekr?.id
                         },
-                        onInstallVoiceData = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
-                                )
-                            }
-                        },
+                        onAttachAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                         onRemoveAttachedAudio = viewModel::removeAudio,
                         onRetry = viewModel::togglePlayback
                     )
@@ -190,7 +187,12 @@ fun ReaderScreen(modifier: Modifier = Modifier, viewModel: ReaderViewModel = hil
                         onAttachAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                         onRemoveAudio = viewModel::removeAudio,
                         onOpenSettings = { showSettings = true },
-                        onToggleNightMode = viewModel::toggleNightMode
+                        onToggleNightMode = viewModel::toggleNightMode,
+                        onRecite = {
+                            val bookId = state.book?.id
+                            val zekrId = state.currentZekr?.id
+                            if (bookId != null && zekrId != null) onRecite(bookId, zekrId)
+                        }
                     )
                 }
             }
@@ -235,15 +237,15 @@ private fun ReaderHeader(title: String, current: Int, total: Int) {
 private fun ReaderErrorBanner(
     audioError: ReaderAudioError?,
     playbackError: PlaybackError?,
-    onInstallVoiceData: () -> Unit,
+    onAttachAudio: () -> Unit,
     onRemoveAttachedAudio: () -> Unit,
     onRetry: () -> Unit
 ) {
     val message = when {
-        audioError == ReaderAudioError.MISSING_TTS_VOICE -> R.string.reader_tts_missing_voice
+        audioError == ReaderAudioError.NO_AUDIO_ATTACHED -> R.string.reader_no_audio_attached
         audioError == ReaderAudioError.ATTACHED_AUDIO_UNAVAILABLE ->
             R.string.reader_attached_audio_unavailable
-        audioError == ReaderAudioError.TTS_FAILED -> R.string.reader_tts_failed
+        audioError == ReaderAudioError.PLAYBACK_FAILED -> R.string.reader_playback_failed
         playbackError != null -> R.string.reader_playback_failed
         else -> null
     } ?: return
@@ -260,9 +262,9 @@ private fun ReaderErrorBanner(
             Text(text = stringResource(message), style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    audioError == ReaderAudioError.MISSING_TTS_VOICE -> {
-                        Button(onClick = onInstallVoiceData) {
-                            Text(stringResource(R.string.reader_install_voice_data))
+                    audioError == ReaderAudioError.NO_AUDIO_ATTACHED -> {
+                        Button(onClick = onAttachAudio) {
+                            Text(stringResource(R.string.reader_attach_audio_action))
                         }
                     }
                     audioError == ReaderAudioError.ATTACHED_AUDIO_UNAVAILABLE -> {
@@ -297,7 +299,7 @@ private fun ReaderPage(
     }
     val hidden = settings.defaultHideLevel != HideLevel.SHOW_ALL && !isRevealed
     val displayText = if (hidden) {
-        conceal(formattedText, settings.defaultHideLevel, zekr.id)
+        ArabicConcealment.conceal(formattedText, settings.defaultHideLevel, zekr.id)
     } else {
         formattedText
     }
@@ -383,7 +385,8 @@ private fun ReaderControls(
     onAttachAudio: () -> Unit,
     onRemoveAudio: () -> Unit,
     onOpenSettings: () -> Unit,
-    onToggleNightMode: () -> Unit
+    onToggleNightMode: () -> Unit,
+    onRecite: () -> Unit
 ) {
     val zekr = state.currentZekr ?: return
     val completed = if (state.playback.currentZekrId == zekr.id) {
@@ -478,6 +481,15 @@ private fun ReaderControls(
                     Icon(
                         imageVector = Icons.Outlined.MusicNote,
                         contentDescription = stringResource(R.string.cd_attach_audio)
+                    )
+                }
+                IconButton(
+                    onClick = onRecite,
+                    modifier = Modifier.testTag("reader_recite")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Mic,
+                        contentDescription = stringResource(R.string.cd_recite_zekr)
                     )
                 }
                 IconButton(onClick = onOpenSettings) {
@@ -662,39 +674,7 @@ private fun themeLabel(mode: ThemeMode): Int = when (mode) {
 
 private fun speedLabel(speed: Float): String = "$speed×"
 
-private fun conceal(text: String, level: HideLevel, seed: String): String {
-    val words = text.trim().split(WHITESPACE).filter(String::isNotBlank)
-    if (words.isEmpty()) return text
-    return when (level) {
-        HideLevel.SHOW_ALL -> text
-        HideLevel.HIDE_ALL -> words.joinToString(separator = " ") { MASK }
-        HideLevel.FIRST_WORD_HINT -> "${words.first()} …"
-        HideLevel.RANDOM_25 -> concealRandom(words, PERCENT_25, seed, level)
-        HideLevel.RANDOM_50 -> concealRandom(words, PERCENT_50, seed, level)
-        HideLevel.RANDOM_75 -> concealRandom(words, PERCENT_75, seed, level)
-    }
-}
-
-private fun concealRandom(
-    words: List<String>,
-    percent: Int,
-    seed: String,
-    level: HideLevel
-): String {
-    val random = Random(seed.hashCode() + level.ordinal * SEED_MULTIPLIER)
-    return words.joinToString(separator = " ") { word ->
-        if (random.nextInt(PERCENT_MAX) < percent) MASK else word
-    }
-}
-
-private val WHITESPACE = Regex("\\s+")
-private const val MASK = "••••"
 private const val LINE_HEIGHT_MULTIPLIER = 1.7f
 private const val FONT_STEP = 2
 private const val MAX_REPEAT = 1_000
-private const val SEED_MULTIPLIER = 31
-private const val PERCENT_25 = 25
-private const val PERCENT_50 = 50
-private const val PERCENT_75 = 75
-private const val PERCENT_MAX = 100
 private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

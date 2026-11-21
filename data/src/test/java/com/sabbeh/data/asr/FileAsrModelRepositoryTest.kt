@@ -8,6 +8,7 @@ import com.sabbeh.data.asr.network.NetworkStateProvider
 import com.sabbeh.data.asr.store.ModelStore
 import com.sabbeh.domain.asr.AsrDownloadError
 import com.sabbeh.domain.asr.AsrDownloadState
+import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import com.sun.net.httpserver.HttpServer
 import java.io.File
@@ -39,6 +40,7 @@ class FileAsrModelRepositoryTest {
     private lateinit var server: HttpServer
     private lateinit var store: ModelStore
     private lateinit var zipBytes: ByteArray
+    private lateinit var whisperBytes: ByteArray
     private lateinit var model: AsrModelInfo
     private val requests = AtomicInteger()
 
@@ -50,9 +52,15 @@ class FileAsrModelRepositoryTest {
             exchange.sendResponseHeaders(200, zipBytes.size.toLong())
             exchange.responseBody.use { it.write(zipBytes) }
         }
+        server.createContext("/model.bin") { exchange ->
+            requests.incrementAndGet()
+            exchange.sendResponseHeaders(200, whisperBytes.size.toLong())
+            exchange.responseBody.use { it.write(whisperBytes) }
+        }
         server.start()
 
         zipBytes = buildZip("vosk-model-test/conf/model.conf" to "config")
+        whisperBytes = ByteArray(256) { index -> (index % 251).toByte() }
         val zipFile = File(temp.root, "fixture.zip").apply { writeBytes(zipBytes) }
         model = AsrModelInfo(
             id = "test-model",
@@ -110,7 +118,7 @@ class FileAsrModelRepositoryTest {
             repository.downloadState.first { it is AsrDownloadState.Installed }
         }
         assertEquals(model.id, (state as AsrDownloadState.Installed).modelId)
-        assertNotNull(repository.modelDirectory(model.id))
+        assertNotNull(repository.modelPath(model.id))
         val status = repository.models.first().single()
         assertTrue(status.installed)
         assertEquals(1, requests.get())
@@ -133,8 +141,44 @@ class FileAsrModelRepositoryTest {
             AsrDownloadError.CHECKSUM_MISMATCH,
             (state as AsrDownloadState.Failed).error
         )
-        assertNull(repository.modelDirectory(model.id))
+        assertNull(repository.modelPath(model.id))
         assertFalse(repository.models.first().single().installed)
+    }
+
+    @Test
+    fun `a whisper GGML model installs as a single file`() = runBlocking {
+        val binFile = File(temp.root, "fixture.bin").apply { writeBytes(whisperBytes) }
+        val whisperModel = AsrModelInfo(
+            id = "test-whisper",
+            engine = AsrEngine.WHISPER,
+            displayName = "Test whisper",
+            url = "http://127.0.0.1:${server.address.port}/model.bin",
+            sha256 = ModelInstaller.sha256Of(binFile),
+            downloadBytes = whisperBytes.size.toLong(),
+            installedBytes = 100,
+            format = AsrModelFormat.WHISPER_GGML
+        )
+        val repository = repository(
+            unmetered = true,
+            connected = true,
+            expectedModel = whisperModel
+        )
+
+        repository.download(whisperModel.id, requireUnmetered = true)
+
+        val state = withTimeout(10_000) {
+            repository.downloadState.first { it is AsrDownloadState.Installed }
+        }
+        assertEquals(whisperModel.id, (state as AsrDownloadState.Installed).modelId)
+        val installedPath = repository.modelPath(whisperModel.id)
+        assertNotNull(installedPath)
+        assertEquals(
+            store.installedModelFile(whisperModel.id).absolutePath,
+            installedPath
+        )
+        assertTrue(File(checkNotNull(installedPath)).isFile)
+        assertTrue(repository.models.first().single().installed)
+        assertEquals(1, requests.get())
     }
 
     @Test
@@ -145,7 +189,7 @@ class FileAsrModelRepositoryTest {
 
         repository.delete(model.id)
 
-        assertNull(repository.modelDirectory(model.id))
+        assertNull(repository.modelPath(model.id))
         assertFalse(repository.models.first().single().installed)
         assertFalse(store.modelDir(model.id).exists())
     }

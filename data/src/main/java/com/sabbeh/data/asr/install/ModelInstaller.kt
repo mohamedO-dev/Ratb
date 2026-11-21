@@ -3,16 +3,18 @@ package com.sabbeh.data.asr.install
 import com.sabbeh.data.asr.store.ModelManifest
 import com.sabbeh.data.asr.store.ModelStore
 import com.sabbeh.domain.asr.AsrDownloadError
+import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import java.io.File
 import java.security.MessageDigest
 
 /**
- * Verifies a downloaded archive and installs it atomically.
+ * Verifies a downloaded model and installs it atomically.
  *
- * The SHA-256 is checked before extraction; the archive is unpacked into a
- * temporary sibling and only then renamed into `<modelId>/model`. The manifest
- * is written last, so an interrupted install is never reported as installed.
+ * Vosk archives are checked before extraction, unpacked into a temporary
+ * sibling, and renamed into `<modelId>/model`. Whisper GGML files are checked
+ * and renamed into `<modelId>/model.bin`. The manifest is written last, so an
+ * interrupted install is never reported as installed.
  */
 class ModelInstaller(
     private val store: ModelStore,
@@ -26,11 +28,11 @@ class ModelInstaller(
         data class Failure(val error: AsrDownloadError, val detail: String? = null) : Result
     }
 
-    @Suppress("ReturnCount", "TooGenericExceptionCaught")
-    fun install(zipFile: File, model: AsrModelInfo): Result {
-        val actualChecksum = checksum(zipFile)
+    @Suppress("ReturnCount")
+    fun install(download: File, model: AsrModelInfo): Result {
+        val actualChecksum = checksum(download)
         if (!actualChecksum.equals(model.sha256, ignoreCase = true)) {
-            zipFile.delete()
+            download.delete()
             store.downloadMetadataFile(model.id).delete()
             return Result.Failure(AsrDownloadError.CHECKSUM_MISMATCH)
         }
@@ -41,35 +43,78 @@ class ModelInstaller(
             return Result.Failure(AsrDownloadError.INSUFFICIENT_SPACE)
         }
 
+        return when (model.format) {
+            AsrModelFormat.VOSK_ZIP -> installArchive(download, model)
+            AsrModelFormat.WHISPER_GGML -> installSingleFile(download, model)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun installArchive(download: File, model: AsrModelInfo): Result {
         val tempDir = store.extractionTempDir(model.id)
         val targetDir = store.extractedDir(model.id)
         return try {
-            ZipExtractor.extract(zipFile, tempDir)
+            ZipExtractor.extract(download, tempDir)
             if (targetDir.exists() && !targetDir.deleteRecursively()) {
                 return Result.Failure(AsrDownloadError.IO, "Unable to replace the installed model")
             }
             check(tempDir.renameTo(targetDir)) { "Unable to move the extracted model into place" }
 
             val installedBytes = ModelStore.directorySize(targetDir)
-            store.writeManifest(
-                model.id,
-                ModelManifest(
-                    modelId = model.id,
-                    sha256 = model.sha256,
-                    downloadBytes = model.downloadBytes,
-                    installedBytes = installedBytes,
-                    installedAtEpochMillis = clock()
-                )
-            )
-            zipFile.delete()
+            recordInstall(model, installedBytes)
+            download.delete()
             store.downloadMetadataFile(model.id).delete()
             Result.Installed(installedBytes)
         } catch (error: Exception) {
             tempDir.deleteRecursively()
-            if (store.manifestFile(model.id).exists() && !targetDir.isDirectory) {
-                store.manifestFile(model.id).delete()
-            }
+            removeBrokenInstall(targetDir, model)
             Result.Failure(AsrDownloadError.MODEL_CORRUPT, error.message)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun installSingleFile(download: File, model: AsrModelInfo): Result {
+        val target = store.installedModelFile(model.id)
+        return try {
+            target.parentFile?.mkdirs()
+            if (target.exists() && !target.delete()) {
+                return Result.Failure(AsrDownloadError.IO, "Unable to replace the installed model")
+            }
+            if (!download.renameTo(target)) {
+                download.copyTo(target, overwrite = true)
+                check(download.delete()) { "Unable to remove the downloaded model" }
+            }
+
+            val installedBytes = target.length()
+            recordInstall(model, installedBytes)
+            store.downloadMetadataFile(model.id).delete()
+            Result.Installed(installedBytes)
+        } catch (error: Exception) {
+            removeBrokenInstall(target, model, force = true)
+            Result.Failure(AsrDownloadError.MODEL_CORRUPT, error.message)
+        }
+    }
+
+    private fun recordInstall(model: AsrModelInfo, installedBytes: Long) {
+        store.writeManifest(
+            model.id,
+            ModelManifest(
+                modelId = model.id,
+                sha256 = model.sha256,
+                downloadBytes = model.downloadBytes,
+                installedBytes = installedBytes,
+                installedAtEpochMillis = clock()
+            )
+        )
+    }
+
+    private fun removeBrokenInstall(target: File, model: AsrModelInfo, force: Boolean = false) {
+        if (force) {
+            target.deleteRecursively()
+            store.manifestFile(model.id).delete()
+        } else if (!target.exists()) {
+            // The old install was replaced but the new one never landed.
+            store.manifestFile(model.id).delete()
         }
     }
 

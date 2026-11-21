@@ -2,6 +2,7 @@ package com.sabbeh.data.asr.install
 
 import com.sabbeh.data.asr.store.ModelStore
 import com.sabbeh.domain.asr.AsrDownloadError
+import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import java.io.File
 import java.util.zip.ZipEntry
@@ -108,6 +109,66 @@ class ModelInstallerTest {
         assertArrayEquals("second".toByteArray(), newBytes)
     }
 
+    @Test
+    fun `a verified GGML file is moved into place and recorded`() {
+        val bin = File(temp.root, "model.bin").apply {
+            writeBytes(ByteArray(128) { index -> index.toByte() })
+        }
+        val model = whisperModelFor(bin)
+
+        val result = installer().install(bin, model)
+
+        assertTrue(result is ModelInstaller.Result.Installed)
+        assertEquals(
+            128L,
+            (result as ModelInstaller.Result.Installed).installedBytes
+        )
+        assertTrue(store.installedModelFile(model.id).isFile)
+        assertFalse(bin.exists())
+        assertFalse(store.downloadFile(model.id).exists())
+        assertNull(store.extractionTempDir(model.id).takeIf { it.exists() })
+
+        val status = store.status(model)
+        assertTrue(status.installed)
+        assertEquals(128L, status.installedBytes)
+        assertEquals(java.time.Instant.ofEpochMilli(clockMillis), status.verifiedAt)
+        assertEquals(
+            store.installedModelFile(model.id).absolutePath,
+            store.installedPath(model.id, model.sha256, AsrModelFormat.WHISPER_GGML)?.absolutePath
+        )
+    }
+
+    @Test
+    fun `reinstalling a GGML file replaces the previous model`() {
+        val first = File(temp.root, "first.bin").apply { writeBytes(ByteArray(32) { 1 }) }
+        val firstModel = whisperModelFor(first)
+        assertTrue(installer().install(first, firstModel) is ModelInstaller.Result.Installed)
+
+        val second = File(temp.root, "second.bin").apply { writeBytes(ByteArray(64) { 2 }) }
+        val secondModel = whisperModelFor(second).copy(id = firstModel.id)
+        assertTrue(installer().install(second, secondModel) is ModelInstaller.Result.Installed)
+
+        val installed = store.installedModelFile(firstModel.id)
+        assertEquals(64L, installed.length())
+        assertArrayEquals(ByteArray(64) { 2 }, installed.readBytes())
+    }
+
+    @Test
+    fun `a GGML checksum mismatch removes the download and installs nothing`() {
+        val bin = File(temp.root, "model.bin").apply { writeBytes(ByteArray(64) { 3 }) }
+        val model = whisperModelFor(bin).copy(sha256 = "0".repeat(64))
+
+        val result = installer().install(bin, model)
+
+        assertEquals(
+            AsrDownloadError.CHECKSUM_MISMATCH,
+            (result as ModelInstaller.Result.Failure).error
+        )
+        assertFalse(bin.exists())
+        assertFalse(store.installedModelFile(model.id).exists())
+        assertNull(store.readManifest(model.id))
+    }
+
     private fun installer(freeSpace: (File) -> Long = { Long.MAX_VALUE }) =
         ModelInstaller(store, freeSpaceProvider = freeSpace, clock = { clockMillis })
 
@@ -119,6 +180,17 @@ class ModelInstallerTest {
         sha256 = ModelInstaller.sha256Of(zip),
         downloadBytes = zip.length(),
         installedBytes = 1_000
+    )
+
+    private fun whisperModelFor(bin: File): AsrModelInfo = AsrModelInfo(
+        id = "whisper-model-test",
+        engine = com.sabbeh.core.model.AsrEngine.WHISPER,
+        displayName = "Test whisper model",
+        url = "https://example.invalid/model.bin",
+        sha256 = ModelInstaller.sha256Of(bin),
+        downloadBytes = bin.length(),
+        installedBytes = 1_000,
+        format = AsrModelFormat.WHISPER_GGML
     )
 
     private fun modelZip(vararg entries: Pair<String, String>): File {

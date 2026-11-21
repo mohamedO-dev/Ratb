@@ -1,5 +1,6 @@
 package com.sabbeh.data.asr.store
 
+import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import com.sabbeh.domain.asr.AsrModelStatus
 import java.io.File
@@ -34,6 +35,8 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
 
     fun extractedDir(modelId: String): File = File(modelDir(modelId), EXTRACTED_DIR)
 
+    fun installedModelFile(modelId: String): File = File(modelDir(modelId), MODEL_FILE)
+
     fun extractionTempDir(modelId: String): File = File(modelDir(modelId), TEMP_EXTRACT_DIR)
 
     fun readManifest(modelId: String): ModelManifest? {
@@ -55,24 +58,17 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
 
     fun status(model: AsrModelInfo): AsrModelStatus {
         val manifest = readManifest(model.id)
-        val extracted = extractedDir(model.id)
-        val installed = manifest != null &&
-            manifest.modelId == model.id &&
-            manifest.sha256 == model.sha256 &&
-            extracted.isDirectory
-
+        val installedPath = installedPathFor(model, manifest)
         val partial = downloadFile(model.id)
             .takeIf { it.isFile && it.length() > 0 }
             ?.length()
 
         return AsrModelStatus(
             model = model,
-            installed = installed,
-            installedBytes = if (installed) directorySize(extracted) else null,
-            verifiedAt = if (installed) {
-                Instant.ofEpochMilli(
-                    manifest.installedAtEpochMillis
-                )
+            installed = installedPath != null,
+            installedBytes = installedPath?.let(::sizeOf),
+            verifiedAt = if (installedPath != null) {
+                Instant.ofEpochMilli(checkNotNull(manifest).installedAtEpochMillis)
             } else {
                 null
             },
@@ -84,6 +80,7 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
         modelDir(modelId).deleteRecursively()
     }
 
+    /** Vosk model directory, kept for callers that need the extracted tree. */
     fun installedDirectory(modelId: String, expectedSha256: String): File? {
         val manifest = readManifest(modelId) ?: return null
         val dir = extractedDir(modelId)
@@ -92,11 +89,37 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
         }
     }
 
+    /** Absolute path to the installed artifact: a directory for Vosk, a file for whisper. */
+    fun installedPath(modelId: String, expectedSha256: String, format: AsrModelFormat): File? =
+        installedPathFor(modelId, expectedSha256, format, readManifest(modelId))
+
+    private fun installedPathFor(model: AsrModelInfo, manifest: ModelManifest?): File? =
+        installedPathFor(model.id, model.sha256, model.format, manifest)
+
+    private fun installedPathFor(
+        modelId: String,
+        expectedSha256: String,
+        format: AsrModelFormat,
+        manifest: ModelManifest?
+    ): File? {
+        if (manifest == null ||
+            manifest.modelId != modelId ||
+            manifest.sha256 != expectedSha256
+        ) {
+            return null
+        }
+        return when (format) {
+            AsrModelFormat.VOSK_ZIP -> extractedDir(modelId).takeIf(File::isDirectory)
+            AsrModelFormat.WHISPER_GGML -> installedModelFile(modelId).takeIf(File::isFile)
+        }
+    }
+
     companion object {
         const val DOWNLOAD_FILE = "download.zip"
         const val DOWNLOAD_METADATA_FILE = "download.json"
         const val MANIFEST_FILE = "manifest.json"
         const val EXTRACTED_DIR = "model"
+        const val MODEL_FILE = "model.bin"
         private const val TEMP_EXTRACT_DIR = "extract"
 
         private val DefaultJson = Json {
@@ -106,6 +129,9 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
 
         fun directorySize(dir: File): Long =
             dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+        private fun sizeOf(file: File): Long =
+            if (file.isDirectory) directorySize(file) else file.length()
     }
 }
 

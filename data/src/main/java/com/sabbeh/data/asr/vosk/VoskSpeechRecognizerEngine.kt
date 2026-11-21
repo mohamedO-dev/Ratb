@@ -9,6 +9,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
 import com.sabbeh.core.model.AsrEngine
+import com.sabbeh.data.asr.capture.WavPcm16Writer
 import com.sabbeh.domain.asr.AsrError
 import com.sabbeh.domain.asr.AsrEvent
 import com.sabbeh.domain.asr.AsrModelRepository
@@ -19,6 +20,7 @@ import com.sabbeh.domain.asr.SilenceDetector
 import com.sabbeh.domain.asr.SpeechRecognizerEngine
 import com.sabbeh.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -36,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.vosk.Recognizer
 
 /**
@@ -82,7 +85,7 @@ constructor(
             }
 
             val settings = settingsRepository.settings.first()
-            val modelDirectory = modelRepository.modelDirectory(settings.asrModelId)
+            val modelDirectory = modelRepository.modelPath(settings.asrModelId)
             if (modelDirectory == null) {
                 emitError(AsrError.MODEL_MISSING)
                 return AsrStartResult.Failed(AsrError.MODEL_MISSING)
@@ -116,7 +119,8 @@ constructor(
                 modelDirectory = modelDirectory,
                 recognizer = recognizer,
                 recorder = recorder,
-                config = config
+                config = config,
+                recording = createRecording(config)
             )
             session = newSession
             eventFlow.emit(AsrEvent.Ready(engine))
@@ -128,14 +132,27 @@ constructor(
     override suspend fun stop() {
         val active = sessionMutex.withLock { session } ?: return
         active.stopRequested = true
-        active.job?.join()
+        // AudioRecord.read blocks until the next frame; stopping the recorder
+        // unblocks it so the capture loop can finish without waiting for audio.
+        runCatching { active.recorder.stop() }
+        if (awaitCapture(active) == null) {
+            active.cancelRequested = true
+            active.job?.cancel()
+        }
     }
 
     override suspend fun cancel() {
         val active = sessionMutex.withLock { session } ?: return
         active.cancelRequested = true
-        active.job?.join()
+        runCatching { active.recorder.stop() }
+        if (awaitCapture(active) == null) active.job?.cancel()
     }
+
+    private suspend fun awaitCapture(active: Session): Unit? =
+        withTimeoutOrNull(STOP_TIMEOUT_MILLIS) {
+            active.job?.join()
+            Unit
+        }
 
     override suspend fun close() {
         cancel()
@@ -169,6 +186,13 @@ constructor(
         return recorder
     }
 
+    private fun createRecording(config: AsrSessionConfig): WavPcm16Writer? {
+        val path = config.recordingPath ?: return null
+        return runCatching {
+            WavPcm16Writer(File(path), config.sampleRateHz)
+        }.getOrNull()
+    }
+
     @Suppress(
         "LongMethod",
         "CyclomaticComplexMethod",
@@ -193,10 +217,16 @@ constructor(
                 if (active.stopRequested) break
                 val read = active.recorder.read(buffer, 0, buffer.size)
                 if (read < 0) {
-                    emitError(AsrError.UNAVAILABLE, "read=$read")
+                    // recorder.stop() from another thread surfaces as a negative
+                    // read; only report it when the session was not ending.
+                    if (!active.stopRequested && !active.cancelRequested) {
+                        emitError(AsrError.UNAVAILABLE, "read=$read")
+                    }
                     break
                 }
+                if (active.stopRequested) break
                 if (read > 0) {
+                    runCatching { active.recording?.append(buffer, read) }
                     val level = AudioLevel.normalizedFromSamples(buffer, read)
                     eventFlow.emit(AsrEvent.Amplitude(level))
 
@@ -252,8 +282,14 @@ constructor(
         val text = joinSegments(segments, tail = "")
         val confidence = confidences.takeIf { it.isNotEmpty() }?.average()?.toFloat()
         when {
-            text.isNotBlank() -> eventFlow.emit(AsrEvent.Final(text, confidence))
-            hadSpeech -> eventFlow.emit(AsrEvent.Final("", confidence))
+            text.isNotBlank() -> {
+                active.recordingCompleted = true
+                eventFlow.emit(AsrEvent.Final(text, confidence))
+            }
+            hadSpeech -> {
+                active.recordingCompleted = true
+                eventFlow.emit(AsrEvent.Final("", confidence))
+            }
             else -> emitError(AsrError.NO_SPEECH)
         }
     }
@@ -277,6 +313,10 @@ constructor(
         runCatching { active.recorder.stop() }
         runCatching { active.recorder.release() }
         runCatching { active.recognizer.close() }
+        runCatching { active.recording?.close() }
+        if (active.recording != null && !active.recordingCompleted) {
+            active.config.recordingPath?.let { path -> runCatching { File(path).delete() } }
+        }
         runCatching { modelCache.release(active.modelDirectory) }
         sessionMutex.withLock {
             if (session === active) session = null
@@ -298,11 +338,14 @@ constructor(
         val modelDirectory: String,
         val recognizer: Recognizer,
         val recorder: AudioRecord,
-        val config: AsrSessionConfig
+        val config: AsrSessionConfig,
+        val recording: WavPcm16Writer?
     ) {
         @Volatile var stopRequested: Boolean = false
 
         @Volatile var cancelRequested: Boolean = false
+
+        @Volatile var recordingCompleted: Boolean = false
 
         var job: Job? = null
     }
@@ -313,5 +356,6 @@ constructor(
         const val BYTES_PER_SAMPLE = 2
         const val CAPTURE_BUFFER_FRAMES = 4
         const val MILLIS_PER_SECOND = 1_000L
+        const val STOP_TIMEOUT_MILLIS = 4_000L
     }
 }

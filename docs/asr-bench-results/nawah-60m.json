@@ -1,0 +1,119 @@
+{
+  "samples": 12,
+  "engines": [
+    {
+      "label": "nawah-asr-60m-max-arabic",
+      "engine": "nawah-ctranslate/pytorch",
+      "model": "nawah_asr_60m_max_arabic.pt",
+      "modelBytes": 251105987,
+      "wer": 0.0833,
+      "cer": 0.027,
+      "wordErrors": 4,
+      "referenceWords": 48,
+      "meanDecodeMillis": 86.6,
+      "p95DecodeMillis": 115.4,
+      "rtf": 0.017,
+      "peakRssMb": 728.5,
+      "modelLoadMillis": 411.7,
+      "host": "linux-x86_64",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.222,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    }
+  ]
+}

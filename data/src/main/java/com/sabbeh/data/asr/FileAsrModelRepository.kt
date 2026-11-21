@@ -87,9 +87,9 @@ constructor(
         }
     }
 
-    override suspend fun modelDirectory(modelId: String): String? = withContext(Dispatchers.IO) {
+    override suspend fun modelPath(modelId: String): String? = withContext(Dispatchers.IO) {
         val model = catalog.firstOrNull { it.id == modelId } ?: return@withContext null
-        store.installedDirectory(modelId, model.sha256)?.absolutePath
+        store.installedPath(modelId, model.sha256, model.format)?.absolutePath
     }
 
     @Suppress("LongMethod", "ReturnCount", "TooGenericExceptionCaught")

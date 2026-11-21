@@ -54,18 +54,16 @@ content writes, book/zekr CRUD and reorder, Arabic-normalized search, and the
 library/book/editor/import Compose flows. M3 adds the reader flow:
 
 ```text
-ReaderScreen → ReaderViewModel → AudioResolver
-                                   ├── attached SAF URI
-                                   └── AndroidTtsSynthesizer → cacheDir/tts
+ReaderScreen → ReaderViewModel → AudioResolver → attached SAF URI
                               → PlaybackConnection
                               → MediaController
                               → PlaybackService (MediaSessionService + ExoPlayer)
 ```
 
-`AudioResolver` enforces attached-audio precedence. TTS is on-device and rejects
-network-only voices. `PlaybackConnection` is a Hilt singleton so playback
-survives reader navigation; the media session keeps the notification and
-external controls alive. See [AUDIO_PLAYBACK.md](AUDIO_PLAYBACK.md).
+`AudioResolver` returns the recording attached to the zekr and never synthesizes
+speech. `PlaybackConnection` is a Hilt singleton so playback survives reader
+navigation; the media session keeps the notification and external controls
+alive. See [AUDIO_PLAYBACK.md](AUDIO_PLAYBACK.md).
 
 M4 adds the pure matching pipeline in `:core:arabic`:
 
@@ -195,10 +193,10 @@ bootstrap preference mirrored for startup.
 - `:data`: Room in-memory instrumentation tests for CRUD, ordering, search, due
   queries, cascade deletion, and foreign-key enforcement.
 - `:app`: Compose instrumentation tests for the navigation shell. RTL, Arabic/
-  English switching, TTS, attached audio, media controls, repeat, and reader
+  English switching, attached audio, media controls, repeat, and reader
   settings were smoke-tested manually on the emulator.
 - `:domain` and `:core:arabic`: pure JVM tests for `RepeatController`,
-  `TtsCacheKey`, settings validation, Arabic display stripping, normalization,
+  settings validation, Arabic display stripping, normalization,
   tokenization, alignment, scoring, grade boundaries, config validation, and
   seeded randomized matcher cases.
 - `:core:arabic` has opt-in JaCoCo verification with a 90% branch limit; the
@@ -212,14 +210,13 @@ bootstrap preference mirrored for startup.
 - `allowBackup=false` plus excludes for cloud backup and device transfer.
 - Cleartext traffic disabled.
 - `INTERNET`/`ACCESS_NETWORK_STATE` are used only for the ASR model download
-  (pinned HTTPS URLs). TTS rejects network-only voices so zekr text is not sent
-  off-device, and local ASR leaves speech on the device. The system recognizer
-  fallback warns that it may use the network.
+  (pinned HTTPS URLs). Local ASR leaves speech on the device; the system
+  recognizer fallback warns that it may use the network.
 - Exported components: the launcher activity and the media `PlaybackService`
   (required for system media controls and future Android Auto). The service has
   no browse library yet and only exposes the active media session.
-- TTS output is cached in app-private `cacheDir`; attached audio keeps a
-  persistable SAF read grant and is never copied or uploaded.
-- ASR, TTS, and file parsing run off the main thread; microphone transcripts
+- Attached audio keeps a persistable SAF read grant and is never copied or
+  uploaded.
+- ASR and file parsing run off the main thread; microphone transcripts
   are never logged. The on-device benchmark writes transcripts only for
   developer-pushed public sample audio, inside app-private storage.

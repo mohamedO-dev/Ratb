@@ -10,47 +10,33 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class AudioSourceKind {
-    ATTACHED,
-    TTS
-}
-
 sealed interface AudioSourceResult {
-    data class Ready(val uri: Uri, val kind: AudioSourceKind) : AudioSourceResult
+    data class Ready(val uri: Uri) : AudioSourceResult
 
-    data object MissingTtsVoice : AudioSourceResult
+    data object NoAudioAttached : AudioSourceResult
 
     data object AttachedAudioUnavailable : AudioSourceResult
 
     data class Failure(val cause: Throwable? = null) : AudioSourceResult
 }
 
+/**
+ * Resolves the recording attached to a zekr. Only user-attached audio is
+ * played; the reader never synthesizes speech.
+ */
 @Singleton
 class AudioResolver
 @Inject
-constructor(
-    @param:ApplicationContext private val context: Context,
-    private val ttsSynthesizer: AndroidTtsSynthesizer
-) {
+constructor(@param:ApplicationContext private val context: Context) {
     suspend fun resolve(zekr: Zekr): AudioSourceResult {
         val attached = zekr.audioUri?.takeIf(String::isNotBlank)
-        if (attached != null) {
-            val uri = attached.toUri()
-            val readable = withContext(Dispatchers.IO) { canRead(uri) }
-            return if (readable) {
-                AudioSourceResult.Ready(uri, AudioSourceKind.ATTACHED)
-            } else {
-                AudioSourceResult.AttachedAudioUnavailable
-            }
-        }
-
-        return when (val synthesized = ttsSynthesizer.synthesize(zekr.arabicText)) {
-            is TtsSynthesisResult.Success -> AudioSourceResult.Ready(
-                Uri.fromFile(synthesized.file),
-                AudioSourceKind.TTS
-            )
-            TtsSynthesisResult.MissingArabicVoice -> AudioSourceResult.MissingTtsVoice
-            is TtsSynthesisResult.Failure -> AudioSourceResult.Failure(synthesized.cause)
+            ?: return AudioSourceResult.NoAudioAttached
+        val uri = attached.toUri()
+        val readable = withContext(Dispatchers.IO) { canRead(uri) }
+        return if (readable) {
+            AudioSourceResult.Ready(uri)
+        } else {
+            AudioSourceResult.AttachedAudioUnavailable
         }
     }
 

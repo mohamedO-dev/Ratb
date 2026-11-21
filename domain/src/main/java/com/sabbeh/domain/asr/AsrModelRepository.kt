@@ -23,8 +23,11 @@ interface AsrModelRepository {
 
     suspend fun delete(modelId: String)
 
-    /** Absolute path of a verified installed model, or null. */
-    suspend fun modelDirectory(modelId: String): String?
+    /**
+     * Absolute path of a verified installed model, or null. Vosk models return
+     * their extracted directory; whisper.cpp models return the GGML file.
+     */
+    suspend fun modelPath(modelId: String): String?
 }
 
 data class AsrModelStatus(

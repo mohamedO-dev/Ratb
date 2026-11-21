@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.AlertDialog
@@ -61,6 +62,7 @@ fun BookDetailScreen(
     onAddZekr: (String) -> Unit,
     onEditZekr: (String, String) -> Unit,
     onReadZekr: (String, String) -> Unit,
+    onReciteZekr: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BookDetailViewModel = hiltViewModel()
 ) {
@@ -110,6 +112,7 @@ fun BookDetailScreen(
                                 zekr = zekr,
                                 editable = !book.isBundled,
                                 onRead = { onReadZekr(book.id, zekr.id) },
+                                onRecite = { onReciteZekr(book.id, zekr.id) },
                                 onEdit = { onEditZekr(book.id, zekr.id) },
                                 onDelete = { pendingDelete = zekr },
                                 onMoveUp = { viewModel.moveZekr(zekr.id, up = true) },
@@ -273,6 +276,7 @@ private fun ZekrCard(
     zekr: Zekr,
     editable: Boolean,
     onRead: () -> Unit,
+    onRecite: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
@@ -341,6 +345,12 @@ private fun ZekrCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+            IconButton(onClick = onRecite) {
+                Icon(
+                    imageVector = Icons.Outlined.Mic,
+                    contentDescription = stringResource(R.string.cd_recite_zekr)
+                )
             }
             if (editable) {
                 ZekrMenu(

@@ -1,37 +1,20 @@
-# Audio playback and TTS
+# Audio playback
 
 M3 adds offline audio to the reader. This document records the playback
 contract, the privacy boundary, and the known limitations.
 
-## Source priority
+## Sources
 
-1. **Attached audio** — a user-selected recording stored as a persistable SAF
-   `content://` URI on the zekr. Attached audio always wins.
-2. **On-device TTS** — generated from the zekr's Arabic text when no attachment
-   exists. TTS output is cached as a WAV file in app-private cache storage.
+Only **user-attached audio** is played: a recording selected through the Storage
+Access Framework and stored as a persistable `content://` URI on the zekr.
+There is no speech synthesis in the app.
 
 Bundled books are read-only, so audio attachments are only offered for
 user-created or imported books.
 
-If an attached file can no longer be read, the reader reports the problem and
-offers to remove the broken attachment. It does not silently fall back to a
-different source.
-
-## TTS policy
-
-- Only installed **non-network Arabic voices** are accepted. If the device has
-  no local Arabic voice, the reader shows an “install voice data” action instead
-  of sending zekr text to a network voice.
-- The feature uses the device's `TextToSpeech` engine. No TTS model is bundled
-  with the APK, and the app does not declare the `INTERNET` permission.
-- The cache key includes the spoken text, voice identity, Arabic locale, and a
-  cache version. It is a SHA-256 hex string (see
-  `domain/.../audio/TtsCacheKey.kt`).
-- Cache files live under `cacheDir/tts`; the system may evict them. The cache is
-  pruned after a successful synthesis once it exceeds **200 MB**, removing the
-  least recently modified files first.
-- Inputs longer than the platform's maximum TTS input length fail cleanly rather
-  than being truncated.
+If no recording is attached, the reader says so and offers an attach action. If
+an attached file can no longer be read, it reports the problem and offers to
+remove the broken attachment. It never silently substitutes another source.
 
 ## Playback
 
@@ -74,12 +57,11 @@ completion as one pass:
 
 ## Verification
 
-JVM tests cover the repeat state machine, TTS cache keys, Arabic display
-stripping, and playback-speed validation. Manual emulator checks in M3 covered:
+JVM tests cover the repeat state machine, Arabic display stripping, and
+playback-speed validation. Manual emulator checks in M3 covered:
 
-- bundled sample TTS playback and media-session metadata;
-- notification permission, media notification, and headset play/pause;
-- attached WAV playback, two-pass repeat, speed 1.5×, and attachment persistence
+- attached WAV playback, media-session metadata, and notification permission;
+- headset play/pause, two-pass repeat, speed 1.5×, and attachment persistence
   across process restart;
 - font size, tashkeel stripping, hide/reveal, theme switching, pager navigation,
   and repeat-count reset between azkar.
@@ -89,9 +71,8 @@ The physical Mi 9T run is still blocked by MIUI's
 
 ## Known limitations
 
-- TTS depends on the device's installed voice data; behavior varies by vendor.
+- Playback requires an attached recording; zekrs without one cannot be played.
 - There is no per-page auto-advance or continuous book queue yet.
 - Notification artwork/metadata is basic; richer media metadata arrives with the
   library queue.
 - Android Auto, voice search, and car-safe UI are deferred to M8.
-- The reader does not record audio or transcripts in M3.

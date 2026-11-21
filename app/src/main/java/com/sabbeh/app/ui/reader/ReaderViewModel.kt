@@ -35,9 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class ReaderAudioError {
-    MISSING_TTS_VOICE,
+    NO_AUDIO_ATTACHED,
     ATTACHED_AUDIO_UNAVAILABLE,
-    TTS_FAILED
+    PLAYBACK_FAILED
 }
 
 data class ReaderUiState(
@@ -179,14 +179,14 @@ constructor(
                         )
                     }
                 }
-                AudioSourceResult.MissingTtsVoice -> {
-                    audioError.value = ReaderAudioError.MISSING_TTS_VOICE
+                AudioSourceResult.NoAudioAttached -> {
+                    audioError.value = ReaderAudioError.NO_AUDIO_ATTACHED
                 }
                 AudioSourceResult.AttachedAudioUnavailable -> {
                     audioError.value = ReaderAudioError.ATTACHED_AUDIO_UNAVAILABLE
                 }
                 is AudioSourceResult.Failure -> {
-                    audioError.value = ReaderAudioError.TTS_FAILED
+                    audioError.value = ReaderAudioError.PLAYBACK_FAILED
                 }
             }
             isResolvingAudio.value = false
