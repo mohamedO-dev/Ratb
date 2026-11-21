@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sabbeh.app.ui.toSchedulerSettings
 import com.sabbeh.core.arabic.ArabicTextMatcher
 import com.sabbeh.core.arabic.FeedbackWord
 import com.sabbeh.core.arabic.MatchResult
@@ -15,6 +16,8 @@ import com.sabbeh.core.model.LearningState
 import com.sabbeh.core.model.ReviewLog
 import com.sabbeh.core.model.ReviewMode
 import com.sabbeh.core.model.Zekr
+import com.sabbeh.core.scheduler.ReviewScheduler
+import com.sabbeh.core.scheduler.StudyDay
 import com.sabbeh.data.asr.AsrEngineFactory
 import com.sabbeh.domain.asr.AsrError
 import com.sabbeh.domain.asr.AsrEvent
@@ -23,6 +26,7 @@ import com.sabbeh.domain.asr.AsrStartResult
 import com.sabbeh.domain.asr.SpeechRecognizerEngine
 import com.sabbeh.domain.common.Clock
 import com.sabbeh.domain.common.IdGenerator
+import com.sabbeh.domain.repository.ProgressRepository
 import com.sabbeh.domain.repository.ReviewRepository
 import com.sabbeh.domain.repository.SettingsRepository
 import com.sabbeh.domain.repository.ZekrRepository
@@ -113,6 +117,7 @@ constructor(
     private val settingsRepository: SettingsRepository,
     private val zekrRepository: ZekrRepository,
     private val reviewRepository: ReviewRepository,
+    private val progressRepository: ProgressRepository,
     private val clock: Clock,
     private val idGenerator: IdGenerator
 ) : ViewModel() {
@@ -338,21 +343,33 @@ constructor(
 
     private fun saveAttempt(match: MatchResult, durationMs: Long) {
         viewModelScope.launch {
+            val settings = settingsRepository.settings.first()
+            val now = clock.now()
+            val zone = java.time.ZoneId.systemDefault()
+            val existing = runCatching { progressRepository.getProgress(zekrId) }.getOrNull()
+            val updated = ReviewScheduler(settings.toSchedulerSettings(), zone)
+                .grade(existing, match.grade, now, match.score)
+                .copy(zekrId = zekrId)
+            val log = ReviewLog(
+                id = idGenerator.newId(),
+                zekrId = zekrId,
+                reviewedAt = now,
+                mode = ReviewMode.RECITE,
+                score = match.score,
+                grade = match.grade,
+                transcript = null,
+                durationMs = durationMs,
+                stateBefore = existing?.state ?: LearningState.NEW,
+                stateAfter = updated.state,
+                intervalAfter = updated.intervalDays,
+                easeAfter = updated.easeFactor,
+                lapsesAfter = updated.lapses
+            )
             val result = runCatching {
                 reviewRepository.recordReview(
-                    ReviewLog(
-                        id = idGenerator.newId(),
-                        zekrId = zekrId,
-                        reviewedAt = clock.now(),
-                        mode = ReviewMode.RECITE,
-                        score = match.score,
-                        grade = match.grade,
-                        transcript = null,
-                        durationMs = durationMs,
-                        // Scheduling is unchanged in M6; M7 updates progress.
-                        stateBefore = LearningState.NEW,
-                        stateAfter = LearningState.NEW
-                    )
+                    log,
+                    updated,
+                    StudyDay.of(now, settings.dayStartHour, zone)
                 )
             }
             sessionState.update {

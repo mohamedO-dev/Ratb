@@ -7,6 +7,7 @@ import com.sabbeh.data.local.entity.ZekrEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+@Suppress("TooManyFunctions")
 interface ZekrDao {
     @Query("SELECT * FROM azkar WHERE bookId = :bookId ORDER BY orderIndex, createdAt")
     fun observeForBook(bookId: String): Flow<List<ZekrEntity>>
@@ -14,11 +15,20 @@ interface ZekrDao {
     @Query("SELECT * FROM azkar WHERE id = :zekrId")
     fun observeById(zekrId: String): Flow<ZekrEntity?>
 
+    @Query("SELECT * FROM azkar ORDER BY bookId, orderIndex")
+    fun observeAll(): Flow<List<ZekrEntity>>
+
+    @Query("SELECT * FROM azkar ORDER BY bookId, orderIndex")
+    suspend fun getAll(): List<ZekrEntity>
+
     @Query("SELECT * FROM azkar WHERE id = :zekrId")
     suspend fun getById(zekrId: String): ZekrEntity?
 
     @Query("SELECT COUNT(*) FROM azkar")
     suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM azkar")
+    fun observeCount(): Flow<Int>
 
     @Query(
         """

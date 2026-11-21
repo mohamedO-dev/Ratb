@@ -2,7 +2,12 @@
 
 package com.sabbeh.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,9 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.sabbeh.app.AppLocale
 import com.sabbeh.app.R
 import com.sabbeh.app.ui.asr.AsrSettingsCard
@@ -63,11 +70,164 @@ fun SettingsScreen(
         LanguageCard()
         AppearanceCard(settings, onUpdateSettings)
         ReaderDefaultsCard(settings, onUpdateSettings)
+        SchedulerCard(settings, onUpdateSettings)
         AsrSettingsCard(
             settings = settings,
             onUpdateSettings = onUpdateSettings,
             onOpenTest = onOpenAsrTest
         )
+    }
+}
+
+@Composable
+private fun SchedulerCard(
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit
+) {
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onUpdateSettings { it.copy(notificationsEnabled = granted) }
+    }
+    fun toggleNotifications(enabled: Boolean) {
+        if (!enabled) {
+            onUpdateSettings { it.copy(notificationsEnabled = false) }
+            return
+        }
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onUpdateSettings { it.copy(notificationsEnabled = true) }
+        }
+    }
+
+    OutlinedCard(modifier = Modifier.testTag("settings_scheduler")) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_scheduler),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(R.string.settings_scheduler_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            StepperRow(
+                label = stringResource(R.string.settings_new_per_day),
+                value = settings.newPerDay,
+                onDelta = { delta ->
+                    onUpdateSettings {
+                        it.copy(
+                            newPerDay = (it.newPerDay + delta)
+                                .coerceIn(0, AppSettings.MAX_NEW_PER_DAY)
+                        )
+                    }
+                },
+                min = 0,
+                max = AppSettings.MAX_NEW_PER_DAY
+            )
+            StepperRow(
+                label = stringResource(R.string.settings_reviews_per_day),
+                value = settings.reviewsPerDay,
+                onDelta = { delta ->
+                    onUpdateSettings {
+                        it.copy(
+                            reviewsPerDay = (it.reviewsPerDay + delta)
+                                .coerceIn(0, AppSettings.MAX_REVIEWS_PER_DAY)
+                        )
+                    }
+                },
+                min = 0,
+                max = AppSettings.MAX_REVIEWS_PER_DAY
+            )
+            StepperRow(
+                label = stringResource(R.string.settings_day_start),
+                value = settings.dayStartHour,
+                onDelta = { delta ->
+                    onUpdateSettings {
+                        it.copy(
+                            dayStartHour = (it.dayStartHour + delta)
+                                .coerceIn(
+                                    AppSettings.MIN_DAY_START_HOUR,
+                                    AppSettings.MAX_DAY_START_HOUR
+                                )
+                        )
+                    }
+                },
+                min = AppSettings.MIN_DAY_START_HOUR,
+                max = AppSettings.MAX_DAY_START_HOUR,
+                formatted = { hour -> stringResource(R.string.settings_hour_value, hour) }
+            )
+            StepperRow(
+                label = stringResource(R.string.settings_reminder),
+                value = settings.reminderHour,
+                onDelta = { delta ->
+                    onUpdateSettings {
+                        it.copy(reminderHour = (it.reminderHour + delta).coerceIn(0, 23))
+                    }
+                },
+                min = 0,
+                max = 23,
+                formatted = { hour -> stringResource(R.string.settings_hour_value, hour) }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_notifications),
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = settings.notificationsEnabled,
+                    onCheckedChange = ::toggleNotifications
+                )
+            }
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun StepperRow(
+    label: String,
+    value: Int,
+    onDelta: (Int) -> Unit,
+    min: Int,
+    max: Int,
+    formatted: @Composable (Int) -> String = { it.toString() }
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onDelta(-1) }, enabled = value > min) {
+            Icon(
+                imageVector = Icons.Outlined.Remove,
+                contentDescription = stringResource(R.string.cd_decrease_value)
+            )
+        }
+        Text(
+            text = formatted(value),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag("stepper_value")
+        )
+        IconButton(onClick = { onDelta(1) }, enabled = value < max) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = stringResource(R.string.cd_increase_value)
+            )
+        }
     }
 }
 

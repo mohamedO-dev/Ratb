@@ -26,6 +26,11 @@ constructor(
     override fun observeZekrs(bookId: String): Flow<List<Zekr>> =
         zekrDao.observeForBook(bookId).map { azkar -> azkar.map { it.toDomain() } }
 
+    override fun observeAllZekrs(): Flow<List<Zekr>> =
+        zekrDao.observeAll().map { azkar -> azkar.map { it.toDomain() } }
+
+    override suspend fun getAllZekrs(): List<Zekr> = zekrDao.getAll().map { it.toDomain() }
+
     override fun observeZekr(zekrId: String): Flow<Zekr?> =
         zekrDao.observeById(zekrId).map { it?.toDomain() }
 

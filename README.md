@@ -3,16 +3,29 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 6 complete.** The app supports books/azkar CRUD,
+> **Status: Milestone 7 complete.** The app supports books/azkar CRUD,
 > Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, an
-> offline reader with audio/TTS/repeat, and a pure JVM Arabic matcher. M6 adds a
-> whisper.cpp JNI engine, the default `ggml-small-q5_1` model, and a recite
-> screen with partial/final transcripts, per-word feedback, score/grade,
-> concealment, retry, and optional recording retention. It is still not
-> release-ready: review scheduling, Android Auto, and full reviewed content are
-> later milestones.
+> offline reader with attached-audio playback and repeat, and a pure JVM Arabic
+> matcher. M6 adds a whisper.cpp JNI engine, the default `ggml-small-q5_1`
+> model, and a recite screen with live transcripts and per-word feedback. M7
+> adds a pure near/far scheduler, a Today dashboard, an interleaved review
+> session with `AGAIN` reinsertion, daily caps, study-day boundaries, and a
+> WorkManager reminder. It is still not release-ready: Android Auto, backup,
+> statistics, and full reviewed content are later milestones.
 
-## What exists in M6
+## What exists in M7
+
+- Pure `:core:scheduler`: near steps (1 min, 10 min, 1 h, same evening), SM-2
+  far repetition with a 1/3/7/14/30/60/120-day ramp, lapse relearning, mastery
+  at 90 days, seeded interval fuzz, study-day boundaries, and a session planner
+  with per-day new/review caps and in-session `AGAIN` reinsertion.
+- Today dashboard with new/learning/due counts, streak, and reviewed-today
+  count; review session with concealment/reveal, four grades, a summary, and
+  transactional progress + review-log + daily-stat writes.
+- Recitation results now feed the scheduler; scheduler caps, day-start hour,
+  reminder hour, and notification opt-in are editable in Settings.
+- Daily WorkManager reminder with a notification channel; Android 13+ permission
+  is requested when reminders are enabled.
 
 - whisper.cpp v1.9.5 vendored into `:data` and built through CMake/NDK for
   `arm64-v8a` and `x86_64`; only the CPU backend is enabled. A JNI wrapper loads

@@ -258,4 +258,44 @@
     <string name="grade_hard">صعب</string>
     <string name="grade_good">جيد</string>
     <string name="grade_easy">سهل</string>
+
+    <string name="today_hint">راجع ما حان موعده وأضف أذكارًا جديدة حسب حدودك اليومية.</string>
+    <string name="today_new">جديد</string>
+    <string name="today_learning">قيد التعلم</string>
+    <string name="today_due">مستحق</string>
+    <string name="today_streak">التتابع: %1$d يومًا</string>
+    <string name="today_reviewed">راجعت اليوم %1$d</string>
+    <string name="today_empty_library">أضف كتابًا أو ذكرًا من المكتبة لبدء المراجعة.</string>
+    <string name="today_nothing_due">لا توجد مراجعات مستحقة الآن. عد لاحقًا.</string>
+    <string name="today_start">ابدأ جلسة المراجعة</string>
+
+    <string name="session_title">جلسة المراجعة</string>
+    <string name="session_progress">%1$d من %2$d</string>
+    <string name="session_grade_hint">قيّم تذكرك للذكر ثم اختر:</string>
+    <string name="session_again">أعد</string>
+    <string name="session_hard">صعب</string>
+    <string name="session_good">جيد</string>
+    <string name="session_easy">سهل</string>
+    <string name="session_reveal_text">اكشف النص</string>
+    <string name="session_hide_text">أعد الإخفاء</string>
+    <string name="session_end">إنهاء الجلسة</string>
+    <string name="session_summary_title">ملخص الجلسة</string>
+    <string name="session_summary_reviewed">راجعت %1$d بطاقة</string>
+    <string name="session_summary_grade">%1$s: %2$d</string>
+    <string name="session_done">تم</string>
+
+    <string name="settings_scheduler">المراجعة والتذكيرات</string>
+    <string name="settings_scheduler_hint">تحدد الحدود اليومية وبداية يوم الدراسة وموعد التذكير اليومي.</string>
+    <string name="settings_new_per_day">أذكار جديدة يوميًا</string>
+    <string name="settings_reviews_per_day">مراجعات يوميًا</string>
+    <string name="settings_day_start">بداية يوم الدراسة</string>
+    <string name="settings_reminder">تذكير يومي</string>
+    <string name="settings_hour_value">%1$d:00</string>
+    <string name="settings_notifications">تفعيل التذكيرات</string>
+    <string name="cd_decrease_value">تقليل</string>
+    <string name="cd_increase_value">زيادة</string>
+    <string name="notification_channel">تذكيرات المراجعة</string>
+    <string name="notification_channel_description">تذكير يومي بمراجعة الأذكار</string>
+    <string name="notification_title">حان وقت مراجعة الأذكار</string>
+    <string name="notification_body">افتح صبّح لمراجعة ما حان موعده.</string>
 </resources>

@@ -19,6 +19,10 @@ internal object SettingsMapper {
     private val ASR_WIFI_ONLY = booleanPreferencesKey("asr_wifi_only")
     private val SAVE_RECORDINGS = booleanPreferencesKey("save_recordings")
     private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+    private val NEW_PER_DAY = intPreferencesKey("new_per_day")
+    private val REVIEWS_PER_DAY = intPreferencesKey("reviews_per_day")
+    private val DAY_START_HOUR = intPreferencesKey("day_start_hour")
+    private val REMINDER_HOUR = intPreferencesKey("reminder_hour")
     private val ONBOARDING = booleanPreferencesKey("onboarding_completed")
 
     fun fromPreferences(preferences: Preferences): AppSettings {
@@ -34,6 +38,10 @@ internal object SettingsMapper {
             asrWifiOnly = preferences[ASR_WIFI_ONLY] ?: defaults.asrWifiOnly,
             saveRecordings = preferences[SAVE_RECORDINGS] ?: defaults.saveRecordings,
             notificationsEnabled = preferences[NOTIFICATIONS] ?: defaults.notificationsEnabled,
+            newPerDay = preferences[NEW_PER_DAY] ?: defaults.newPerDay,
+            reviewsPerDay = preferences[REVIEWS_PER_DAY] ?: defaults.reviewsPerDay,
+            dayStartHour = preferences[DAY_START_HOUR] ?: defaults.dayStartHour,
+            reminderHour = preferences[REMINDER_HOUR] ?: defaults.reminderHour,
             onboardingCompleted = preferences[ONBOARDING] ?: defaults.onboardingCompleted
         ).sanitized()
     }
@@ -50,6 +58,10 @@ internal object SettingsMapper {
         preferences[ASR_WIFI_ONLY] = sanitized.asrWifiOnly
         preferences[SAVE_RECORDINGS] = sanitized.saveRecordings
         preferences[NOTIFICATIONS] = sanitized.notificationsEnabled
+        preferences[NEW_PER_DAY] = sanitized.newPerDay
+        preferences[REVIEWS_PER_DAY] = sanitized.reviewsPerDay
+        preferences[DAY_START_HOUR] = sanitized.dayStartHour
+        preferences[REMINDER_HOUR] = sanitized.reminderHour
         preferences[ONBOARDING] = sanitized.onboardingCompleted
     }
 

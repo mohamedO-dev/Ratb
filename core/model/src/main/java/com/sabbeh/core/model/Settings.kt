@@ -21,10 +21,7 @@ enum class AsrEngine {
     SYSTEM
 }
 
-/**
- * User-facing settings that are not scheduler-specific. Scheduler settings will
- * be added with the ReviewScheduler milestone and validated the same way.
- */
+/** User-facing settings, including the scheduler caps and study-day boundary. */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val zekrFontSizeSp: Int = 28,
@@ -36,6 +33,10 @@ data class AppSettings(
     val asrWifiOnly: Boolean = true,
     val saveRecordings: Boolean = false,
     val notificationsEnabled: Boolean = true,
+    val newPerDay: Int = DEFAULT_NEW_PER_DAY,
+    val reviewsPerDay: Int = DEFAULT_REVIEWS_PER_DAY,
+    val dayStartHour: Int = DEFAULT_DAY_START_HOUR,
+    val reminderHour: Int = DEFAULT_REMINDER_HOUR,
     val onboardingCompleted: Boolean = false
 ) {
     companion object {
@@ -44,6 +45,16 @@ data class AppSettings(
         const val MIN_PLAYBACK_SPEED = 0.5f
         const val MAX_PLAYBACK_SPEED = 2.0f
         const val DEFAULT_ASR_MODEL_ID = "whisper-small-q5_1"
+        const val DEFAULT_NEW_PER_DAY = 5
+        const val DEFAULT_REVIEWS_PER_DAY = 50
+        const val DEFAULT_DAY_START_HOUR = 3
+        const val DEFAULT_REMINDER_HOUR = 20
+        const val MAX_NEW_PER_DAY = 100
+        const val MAX_REVIEWS_PER_DAY = 500
+        const val MIN_DAY_START_HOUR = 0
+        const val MAX_DAY_START_HOUR = 12
+        const val MIN_HOUR = 0
+        const val MAX_HOUR = 23
 
         val Default = AppSettings()
     }
@@ -51,6 +62,10 @@ data class AppSettings(
     fun sanitized(): AppSettings = copy(
         zekrFontSizeSp = zekrFontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),
         playbackSpeed = playbackSpeed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED),
-        asrModelId = asrModelId.ifBlank { DEFAULT_ASR_MODEL_ID }
+        asrModelId = asrModelId.ifBlank { DEFAULT_ASR_MODEL_ID },
+        newPerDay = newPerDay.coerceIn(0, MAX_NEW_PER_DAY),
+        reviewsPerDay = reviewsPerDay.coerceIn(0, MAX_REVIEWS_PER_DAY),
+        dayStartHour = dayStartHour.coerceIn(MIN_DAY_START_HOUR, MAX_DAY_START_HOUR),
+        reminderHour = reminderHour.coerceIn(MIN_HOUR, MAX_HOUR)
     )
 }

@@ -7,9 +7,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sabbeh.app.notifications.ReminderScheduler
 import com.sabbeh.app.ui.SabbehApp
 import com.sabbeh.app.ui.settings.AppSettingsViewModel
 import com.sabbeh.app.ui.theme.SabbehTheme
@@ -35,6 +38,14 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settingsViewModel: AppSettingsViewModel = hiltViewModel()
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            LaunchedEffect(settings.notificationsEnabled, settings.reminderHour) {
+                ReminderScheduler.sync(
+                    context = context,
+                    enabled = settings.notificationsEnabled,
+                    reminderHour = settings.reminderHour
+                )
+            }
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> systemDark

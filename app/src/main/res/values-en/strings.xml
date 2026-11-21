@@ -257,4 +257,44 @@
     <string name="grade_hard">Hard</string>
     <string name="grade_good">Good</string>
     <string name="grade_easy">Easy</string>
+
+    <string name="today_hint">Review what is due and add new azkar within your daily caps.</string>
+    <string name="today_new">New</string>
+    <string name="today_learning">Learning</string>
+    <string name="today_due">Due</string>
+    <string name="today_streak">Streak: %1$d days</string>
+    <string name="today_reviewed">Reviewed %1$d today</string>
+    <string name="today_empty_library">Add a book or zekr from the library to start reviewing.</string>
+    <string name="today_nothing_due">Nothing is due right now. Come back later.</string>
+    <string name="today_start">Start review session</string>
+
+    <string name="session_title">Review session</string>
+    <string name="session_progress">%1$d of %2$d</string>
+    <string name="session_grade_hint">Rate your recall, then choose:</string>
+    <string name="session_again">Again</string>
+    <string name="session_hard">Hard</string>
+    <string name="session_good">Good</string>
+    <string name="session_easy">Easy</string>
+    <string name="session_reveal_text">Reveal text</string>
+    <string name="session_hide_text">Hide again</string>
+    <string name="session_end">End session</string>
+    <string name="session_summary_title">Session summary</string>
+    <string name="session_summary_reviewed">Reviewed %1$d cards</string>
+    <string name="session_summary_grade">%1$s: %2$d</string>
+    <string name="session_done">Done</string>
+
+    <string name="settings_scheduler">Review and reminders</string>
+    <string name="settings_scheduler_hint">Set daily caps, the study-day boundary, and the daily reminder time.</string>
+    <string name="settings_new_per_day">New azkar per day</string>
+    <string name="settings_reviews_per_day">Reviews per day</string>
+    <string name="settings_day_start">Study day starts at</string>
+    <string name="settings_reminder">Daily reminder</string>
+    <string name="settings_hour_value">%1$d:00</string>
+    <string name="settings_notifications">Enable reminders</string>
+    <string name="cd_decrease_value">Decrease</string>
+    <string name="cd_increase_value">Increase</string>
+    <string name="notification_channel">Review reminders</string>
+    <string name="notification_channel_description">Daily reminder to review your azkar</string>
+    <string name="notification_title">Time to review your azkar</string>
+    <string name="notification_body">Open Sabbeh to review what is due.</string>
 </resources>

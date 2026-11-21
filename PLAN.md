@@ -621,10 +621,20 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
 - **Deferred verification:** on-phone whisper latency/memory and real microphone accuracy remain unmeasured until the Mi 9T accepts installs; emulator ASR benchmarking for whisper is also pending.
 
 ### M7 — Scheduler, dashboard, review session, notifications
-- `ReviewScheduler` + session planner + simulations; progress/log/stats persistence; Today dashboard; review session; settings; WorkManager reminders; notification permission.
-- **Exit:** simulated weeks assert due dates; session interleaves/reinserts; caps + day-start + reset; notification smoke test; commit.
+**Status: complete (2026-11-21).**
+- Pure `:core:scheduler` with near steps, same-evening due, SM-2 far repetition,
+  lapse relearning, mastery, fuzz, study days, and a capped session planner;
+  unit tests cover every branch class described in §7.6 (deterministic RNG).
+- `ProgressRepositoryImpl`, transactional review + progress + daily-stat writes,
+  and recitation results feeding the scheduler.
+- Today dashboard, review session with four grades and summary, scheduler and
+  reminder settings, daily WorkManager reminder with notification permission.
+- **Exit:** scheduler/planner tests green; session interleaves and requeues;
+  caps/day-start applied; debug APK builds. Notification delivery is verified by
+  worker logic and settings, not by waiting for a real daily alarm.
 
 ### M8 — Android Auto
+**Status: in progress.**
 - `MediaLibraryService`/`MediaSession`/ExoPlayer; browse tree; playback/repeat/next/previous; media search/voice; listen-and-repeat practice track; manifest.
 - `docs/ANDROID_AUTO.md` policy findings + DHU setup; DHU test run.
 - **Exit:** DHU browse/play/next/voice search works; car restrictions documented; commit.

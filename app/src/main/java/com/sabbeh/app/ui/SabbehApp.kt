@@ -42,7 +42,9 @@ import com.sabbeh.app.ui.reader.ReaderScreen
 import com.sabbeh.app.ui.recite.ReciteScreen
 import com.sabbeh.app.ui.screens.PlaceholderScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
+import com.sabbeh.app.ui.session.SessionScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
+import com.sabbeh.app.ui.today.TodayScreen
 import com.sabbeh.app.ui.zekr.ZekrEditorScreen
 import com.sabbeh.core.model.AppSettings
 
@@ -161,12 +163,12 @@ private fun SabbehNavHost(
         modifier = modifier
     ) {
         composable(SabbehDestination.TODAY.route) {
-            PlaceholderScreen(
-                title = stringResource(R.string.today_title),
-                description = stringResource(R.string.today_placeholder),
-                icon = SabbehDestination.TODAY.icon,
-                testTag = "today_screen"
+            TodayScreen(
+                onStartSession = { navController.navigate(SabbehRoutes.SESSION) }
             )
+        }
+        composable(SabbehRoutes.SESSION) {
+            SessionScreen(onFinish = { navController.popBackStack() })
         }
         composable(SabbehDestination.LIBRARY.route) {
             LibraryScreen(

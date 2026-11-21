@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.Flow
 interface ZekrRepository {
     fun observeZekrs(bookId: String): Flow<List<Zekr>>
 
+    fun observeAllZekrs(): Flow<List<Zekr>>
+
+    suspend fun getAllZekrs(): List<Zekr>
+
     fun observeZekr(zekrId: String): Flow<Zekr?>
 
     fun searchZekrs(query: String): Flow<List<Zekr>>

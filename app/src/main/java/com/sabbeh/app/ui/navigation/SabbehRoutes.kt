@@ -10,6 +10,7 @@ object SabbehRoutes {
     const val READER = "reader/{bookId}/{zekrId}"
     const val RECITE = "recite/{bookId}/{zekrId}"
     const val ASR_TEST = "asr_test"
+    const val SESSION = "session"
 
     fun book(bookId: String): String = "book/${Uri.encode(bookId)}"
 

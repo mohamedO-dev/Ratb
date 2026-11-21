@@ -18,6 +18,7 @@ import com.sabbeh.domain.asr.AsrStartResult
 import com.sabbeh.domain.asr.SpeechRecognizerEngine
 import com.sabbeh.domain.common.Clock
 import com.sabbeh.domain.common.IdGenerator
+import com.sabbeh.domain.repository.ProgressRepository
 import com.sabbeh.domain.repository.ReviewRepository
 import com.sabbeh.domain.repository.SettingsRepository
 import com.sabbeh.domain.repository.ZekrRepository
@@ -66,6 +67,7 @@ class ReciteViewModelTest {
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var zekrRepository: ZekrRepository
     private lateinit var reviewRepository: ReviewRepository
+    private lateinit var progressRepository: ProgressRepository
 
     private val zekr = Zekr(
         id = "zekr-1",
@@ -94,7 +96,11 @@ class ReciteViewModelTest {
         settingsRepository = mockk()
         every { settingsRepository.settings } returns settings
         zekrRepository = mockk { every { observeZekr(zekr.id) } returns flowOf(zekr) }
+        progressRepository = mockk { coEvery { getProgress(any()) } returns null }
         reviewRepository = mockk {
+            coEvery { recordReview(any(), any(), any()) } answers {
+                reviewed += firstArg<ReviewLog>()
+            }
             coEvery { recordReview(any()) } answers { reviewed += firstArg<ReviewLog>() }
         }
     }
@@ -141,7 +147,8 @@ class ReciteViewModelTest {
             assertEquals(RecallGrade.EASY, log.grade)
             assertNull(log.transcript)
             assertEquals(LearningState.NEW, log.stateBefore)
-            assertEquals(LearningState.NEW, log.stateAfter)
+            assertEquals(LearningState.LEARNING, log.stateAfter)
+            assertTrue(log.intervalAfter == 0)
             assertTrue(log.durationMs >= 0)
 
             coVerify { engine.start(match { config -> config.recordingPath == null }) }
@@ -265,7 +272,8 @@ class ReciteViewModelTest {
 
     @Test
     fun `a save failure is surfaced without losing the result`() = runTest(dispatcher) {
-        coEvery { reviewRepository.recordReview(any()) } throws IllegalStateException("db")
+        coEvery { reviewRepository.recordReview(any(), any(), any()) } throws
+            IllegalStateException("db")
         val viewModel = viewModel()
         collectState(viewModel)
 
@@ -309,6 +317,7 @@ class ReciteViewModelTest {
         settingsRepository = settingsRepository,
         zekrRepository = zekrRepository,
         reviewRepository = reviewRepository,
+        progressRepository = progressRepository,
         clock = Clock { now },
         idGenerator = IdGenerator { "review-1" }
     )
