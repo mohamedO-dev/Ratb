@@ -1,0 +1,79 @@
+{
+  "description": "Public Quran recitation samples for the Sabbeh ASR evaluation. Audio is fetched on demand and never committed. Each entry is a short ayah from the Alafasy 128 kbps release on everyayah.com; the reference is the Uthmani text from api.alquran.cloud.",
+  "license": "Recitation audio: Mishary Rashid Alafasy, distributed publicly by everyayah.com for non-commercial use. Quran text: public domain. Review the source terms before redistributing audio.",
+  "sampleRate": 16000,
+  "samples": [
+    {
+      "id": "001002",
+      "ayah": "1:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/001002.mp3",
+      "reference": "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"
+    },
+    {
+      "id": "103002",
+      "ayah": "103:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/103002.mp3",
+      "reference": "إِنَّ ٱلْإِنسَٰنَ لَفِى خُسْرٍ"
+    },
+    {
+      "id": "103003",
+      "ayah": "103:3",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/103003.mp3",
+      "reference": "إِلَّا ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ وَتَوَاصَوْا۟ بِٱلْحَقِّ وَتَوَاصَوْا۟ بِٱلصَّبْرِ"
+    },
+    {
+      "id": "108002",
+      "ayah": "108:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/108002.mp3",
+      "reference": "فَصَلِّ لِرَبِّكَ وَٱنْحَرْ"
+    },
+    {
+      "id": "108003",
+      "ayah": "108:3",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/108003.mp3",
+      "reference": "إِنَّ شَانِئَكَ هُوَ ٱلْأَبْتَرُ"
+    },
+    {
+      "id": "112002",
+      "ayah": "112:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/112002.mp3",
+      "reference": "ٱللَّهُ ٱلصَّمَدُ"
+    },
+    {
+      "id": "112003",
+      "ayah": "112:3",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/112003.mp3",
+      "reference": "لَمْ يَلِدْ وَلَمْ يُولَدْ"
+    },
+    {
+      "id": "112004",
+      "ayah": "112:4",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/112004.mp3",
+      "reference": "وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ"
+    },
+    {
+      "id": "113002",
+      "ayah": "113:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/113002.mp3",
+      "reference": "مِن شَرِّ مَا خَلَقَ"
+    },
+    {
+      "id": "113003",
+      "ayah": "113:3",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/113003.mp3",
+      "reference": "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ"
+    },
+    {
+      "id": "114002",
+      "ayah": "114:2",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/114002.mp3",
+      "reference": "مَلِكِ ٱلنَّاسِ"
+    },
+    {
+      "id": "114003",
+      "ayah": "114:3",
+      "url": "https://everyayah.com/data/Alafasy_128kbps/114003.mp3",
+      "reference": "إِلَٰهِ ٱلنَّاسِ"
+    }
+  ]
+}

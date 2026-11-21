@@ -32,6 +32,8 @@ data class AppSettings(
     val defaultHideLevel: HideLevel = HideLevel.SHOW_ALL,
     val playbackSpeed: Float = 1.0f,
     val asrEngine: AsrEngine = AsrEngine.VOSK,
+    val asrModelId: String = DEFAULT_ASR_MODEL_ID,
+    val asrWifiOnly: Boolean = true,
     val saveRecordings: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val onboardingCompleted: Boolean = false
@@ -41,12 +43,14 @@ data class AppSettings(
         const val MAX_FONT_SIZE_SP = 48
         const val MIN_PLAYBACK_SPEED = 0.5f
         const val MAX_PLAYBACK_SPEED = 2.0f
+        const val DEFAULT_ASR_MODEL_ID = "vosk-small-ar-0.3"
 
         val Default = AppSettings()
     }
 
     fun sanitized(): AppSettings = copy(
         zekrFontSizeSp = zekrFontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),
-        playbackSpeed = playbackSpeed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+        playbackSpeed = playbackSpeed.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED),
+        asrModelId = asrModelId.ifBlank { DEFAULT_ASR_MODEL_ID }
     )
 }

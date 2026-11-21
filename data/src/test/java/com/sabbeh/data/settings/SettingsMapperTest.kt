@@ -25,6 +25,8 @@ class SettingsMapperTest {
                 showTashkeel = false,
                 defaultHideLevel = HideLevel.RANDOM_50,
                 asrEngine = AsrEngine.WHISPER,
+                asrModelId = "vosk-ar-mgb2-0.4",
+                asrWifiOnly = false,
                 saveRecordings = true,
                 notificationsEnabled = false,
                 onboardingCompleted = true
@@ -53,5 +55,20 @@ class SettingsMapperTest {
         assertEquals(AppSettings.Default.defaultHideLevel, settings.defaultHideLevel)
         assertEquals(AppSettings.Default.asrEngine, settings.asrEngine)
         assertEquals(AppSettings.MAX_FONT_SIZE_SP, settings.zekrFontSizeSp)
+        assertEquals(AppSettings.Default.asrModelId, settings.asrModelId)
+        assertEquals(AppSettings.Default.asrWifiOnly, settings.asrWifiOnly)
+    }
+
+    @Test
+    fun `blank ASR model id is sanitized on read`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("asr_model_id") to ""
+            )
+
+        assertEquals(
+            AppSettings.DEFAULT_ASR_MODEL_ID,
+            SettingsMapper.fromPreferences(preferences).asrModelId
+        )
     }
 }

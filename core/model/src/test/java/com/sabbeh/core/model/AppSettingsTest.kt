@@ -13,6 +13,9 @@ class AppSettingsTest {
         assertEquals(HideLevel.SHOW_ALL, settings.defaultHideLevel)
         assertEquals(AsrEngine.VOSK, settings.asrEngine)
         assertEquals(1.0f, settings.playbackSpeed)
+        assertEquals(AsrEngine.VOSK, settings.asrEngine)
+        assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, settings.asrModelId)
+        assertEquals(true, settings.asrWifiOnly)
         assertEquals(false, settings.saveRecordings)
     }
 
@@ -43,6 +46,14 @@ class AppSettingsTest {
         assertEquals(
             AppSettings.MAX_PLAYBACK_SPEED,
             AppSettings.Default.copy(playbackSpeed = 9f).sanitized().playbackSpeed
+        )
+    }
+
+    @Test
+    fun `blank ASR model id falls back to the default`() {
+        assertEquals(
+            AppSettings.DEFAULT_ASR_MODEL_ID,
+            AppSettings.Default.copy(asrModelId = "  ").sanitized().asrModelId
         )
     }
 

@@ -1,0 +1,84 @@
+{
+  "engine": "vosk",
+  "label": "vosk-small-ar-0.3",
+  "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+  "machine": "x86_64",
+  "model": "vosk-model-small-ar-0.3",
+  "modelBytes": 301225955,
+  "modelLoadMillis": 2162.2,
+  "peakRssMb": 573.5,
+  "samples": [
+    {
+      "id": "001002",
+      "durationSeconds": 5.534,
+      "decodeMillis": 974.5,
+      "text": "الحمل"
+    },
+    {
+      "id": "103002",
+      "durationSeconds": 5.739,
+      "decodeMillis": 1096.4,
+      "text": "تي في"
+    },
+    {
+      "id": "103003",
+      "durationSeconds": 12.494,
+      "decodeMillis": 1537.7,
+      "text": ""
+    },
+    {
+      "id": "108002",
+      "durationSeconds": 3.504,
+      "decodeMillis": 845.2,
+      "text": "تي اليوم"
+    },
+    {
+      "id": "108003",
+      "durationSeconds": 5.192,
+      "decodeMillis": 804.9,
+      "text": ""
+    },
+    {
+      "id": "112002",
+      "durationSeconds": 2.486,
+      "decodeMillis": 648.8,
+      "text": "الله"
+    },
+    {
+      "id": "112003",
+      "durationSeconds": 2.917,
+      "decodeMillis": 658.2,
+      "text": ""
+    },
+    {
+      "id": "112004",
+      "durationSeconds": 4.805,
+      "decodeMillis": 956.9,
+      "text": "ولن يكون له شوفوا"
+    },
+    {
+      "id": "113002",
+      "durationSeconds": 3.592,
+      "decodeMillis": 786.1,
+      "text": ""
+    },
+    {
+      "id": "113003",
+      "durationSeconds": 4.989,
+      "decodeMillis": 841.9,
+      "text": ""
+    },
+    {
+      "id": "114002",
+      "durationSeconds": 5.212,
+      "decodeMillis": 867.8,
+      "text": ""
+    },
+    {
+      "id": "114003",
+      "durationSeconds": 5.292,
+      "decodeMillis": 724.2,
+      "text": ""
+    }
+  ]
+}

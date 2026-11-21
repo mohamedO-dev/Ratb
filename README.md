@@ -3,14 +3,40 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 4 complete.** The app supports books/azkar CRUD,
-> Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, and
-> an offline reader with attached audio, local Arabic TTS, repeat, speed, media
-> controls, font/tashkeel/hide-level controls, and light/dark/system themes. A
-> pure JVM `ArabicTextMatcher` now provides deterministic normalization, word
-> alignment, per-word feedback, scoring, and grade mapping. It is still not
-> release-ready: ASR, recitation UI, review scheduling, Android Auto, and full
-> reviewed content are later milestones.
+> **Status: Milestone 5 complete.** The app supports books/azkar CRUD,
+> Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, an
+> offline reader with audio/TTS/repeat, and a pure JVM Arabic matcher. M5 adds a
+> swappable on-device ASR layer (Vosk engine plus system fallback), a resumable
+> checksum-verified model manager, a microphone test screen, and a measured
+> Vosk-vs-whisper.cpp evaluation. It is still not release-ready: whisper.cpp
+> integration, recite mode, review scheduling, Android Auto, and full reviewed
+> content are later milestones.
+
+## What exists in M5
+
+- `SpeechRecognizerEngine` contract with `AsrEvent` partial/final/amplitude and
+  typed failures, plus a 16 kHz `AudioRecord` capture loop, energy-based silence
+  timeout, maximum utterance length, and permission handling.
+- Vosk engine backed by a reusable model cache that loads off the main thread
+  and releases the native model after an idle timeout; Android
+  `SpeechRecognizer` fallback with an explicit network/privacy warning.
+- In-app model manager: pinned HTTPS catalog (small Arabic and MGB-2), Wi-Fi-only
+  default, progress, pause/resume via `Range` + `If-Range`, SHA-256 verification,
+  free-space check, atomic extraction, cancel/delete, and corruption recovery.
+  Downloads run in an application-scoped coroutine and survive navigation.
+- ASR section in Settings (engine, model catalog, download state, delete/make
+  active, Wi-Fi-only toggle) and a microphone test screen reachable from it.
+- `INTERNET`/`ACCESS_NETWORK_STATE`/`RECORD_AUDIO` permissions; network is used
+  only for the model download and cleartext traffic stays disabled.
+- `VoskFileTranscriber` + WAV reader for offline evaluation, an instrumented
+  on-device benchmark, and a desktop benchmark for Vosk and whisper.cpp.
+- Measured evaluation in [`docs/ASR_EVALUATION.md`](docs/ASR_EVALUATION.md):
+  whisper.cpp small q5_1 wins at 16.7% WER / 5.9% CER, while Vosk small and
+  MGB-2 score 95.8% / 77.1%. **M6 default: whisper.cpp small**; Vosk stays
+  selectable but is labelled low-accuracy for Quranic recitation.
+- 141 JVM tests (0 failures), including resume/checksum/install, network gating,
+  silence detection, result parsing, WAV parsing, and settings mapping, plus the
+  on-device transcription benchmark.
 
 ## What exists in M4
 
@@ -52,9 +78,8 @@ Arabic-first, with no accounts, no backend, and no analytics.
 - 44 `:core:arabic` tests cover normalization, tokenization, similarity,
   alignment, scoring, grade boundaries, config validation, and seeded randomized
   cases. JaCoCo branch coverage is 199/199 (100%), above the 90% target.
-- 70 JVM tests in total, plus Room/migration/import instrumentation tests and
-  Compose navigation smoke tests; ktlint, detekt, and Android lint are
-  configured.
+- Room/migration/import instrumentation tests and Compose navigation smoke
+  tests; ktlint, detekt, and Android lint are configured.
 
 ## Modules
 
@@ -64,7 +89,7 @@ Arabic-first, with no accounts, no backend, and no analytics.
 :core:model          Shared domain models and validated settings defaults
 :core:arabic         Arabic normalization, display stripping, tokenizer, matcher, and scoring
 :core:scheduler      Review scheduler and session planner (starts M7)
-:data                Room, DataStore, importers, repositories, future backup/ASR/audio
+:data                Room, DataStore, importers, repositories, ASR engines, download/install
 ```
 
 `app → domain, data, core:*`; `data → domain, core:*`; `core:arabic →
@@ -117,18 +142,23 @@ Instrumentation tests require a connected device or emulator:
 ```
 
 The app is smoke-tested on an API 36.1 emulator, including TTS, attached audio,
-repeat, media controls, reader settings, and process-restart persistence. The
-Xiaomi Mi 9T / Android 11 test device is documented, but its M2/M3 run remains
-pending: MIUI still returns `INSTALL_FAILED_USER_RESTRICTED`. Specify
-`ANDROID_SERIAL` when both are connected.
+repeat, media controls, reader settings, process-restart persistence, and the
+M5 model download/transcription benchmark. The Xiaomi Mi 9T / Android 11 test
+device is documented, but installs still fail with MIUI
+`INSTALL_FAILED_USER_RESTRICTED` while the phone is locked. Specify
+`ANDROID_SERIAL` when more than one device is connected.
 
 ## Privacy and offline behavior
 
 - No accounts, ads, analytics, or telemetry.
-- No network permission is declared yet. It will be added only for the ASR model
-  download in M5; cleartext traffic is disabled.
+- Network is used only for the ASR model download, plus the opt-in Android
+  system recognizer (Settings warns that it may use the network). Cleartext
+  traffic is disabled and no telemetry endpoint exists. Speech audio never
+  leaves the device when a downloaded local model is used.
 - Android backup is disabled; user-controlled JSON backup/restore arrives in M9.
-- Audio recordings and transcripts are not stored by default (M5/M6).
+- Audio recordings and transcripts are not stored by default. The M5 mic test
+  keeps only the current in-memory transcript; the benchmark writes transcripts
+  only for public test audio pushed by the developer.
 - TTS uses only local, non-network voices. Synthesized audio stays in app-private
   cache storage and is never uploaded.
 - The media notification requires Android 13 notification permission; playback
@@ -159,6 +189,7 @@ sample is present; release builds contain no azkar text. See
 - [Import formats](docs/IMPORT_FORMATS.md) (and `docs/import-schema.json`)
 - [Arabic matching](docs/ARABIC_MATCHING.md)
 - [Audio playback and TTS](docs/AUDIO_PLAYBACK.md)
+- [ASR evaluation](docs/ASR_EVALUATION.md)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Third-party assets](docs/THIRD_PARTY.md)
 - [Implementation plan](PLAN.md)

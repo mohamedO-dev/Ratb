@@ -1,0 +1,84 @@
+{
+  "engine": "vosk",
+  "label": "vosk-small-ar-0.3-android",
+  "host": "Android 16 (API 36)",
+  "machine": "sdk_gphone64_x86_64",
+  "model": "vosk-small-ar-0.3",
+  "modelBytes": 301225955,
+  "modelLoadMillis": 3455,
+  "peakRssMb": 627,
+  "samples": [
+    {
+      "id": "001002",
+      "durationSeconds": 5.5336875,
+      "decodeMillis": 1251,
+      "text": ""
+    },
+    {
+      "id": "103002",
+      "durationSeconds": 5.7393125,
+      "decodeMillis": 1432,
+      "text": ""
+    },
+    {
+      "id": "103003",
+      "durationSeconds": 12.494125,
+      "decodeMillis": 1254,
+      "text": ""
+    },
+    {
+      "id": "108002",
+      "durationSeconds": 3.5043125,
+      "decodeMillis": 1017,
+      "text": ""
+    },
+    {
+      "id": "108003",
+      "durationSeconds": 5.1921875,
+      "decodeMillis": 1104,
+      "text": ""
+    },
+    {
+      "id": "112002",
+      "durationSeconds": 2.4858125,
+      "decodeMillis": 1506,
+      "text": "طيب"
+    },
+    {
+      "id": "112003",
+      "durationSeconds": 2.917,
+      "decodeMillis": 1176,
+      "text": ""
+    },
+    {
+      "id": "112004",
+      "durationSeconds": 4.8045625,
+      "decodeMillis": 975,
+      "text": ""
+    },
+    {
+      "id": "113002",
+      "durationSeconds": 3.5918125,
+      "decodeMillis": 2069,
+      "text": "من يونيو"
+    },
+    {
+      "id": "113003",
+      "durationSeconds": 4.9889375,
+      "decodeMillis": 1109,
+      "text": ""
+    },
+    {
+      "id": "114002",
+      "durationSeconds": 5.2115,
+      "decodeMillis": 1415,
+      "text": "أنا رجل"
+    },
+    {
+      "id": "114003",
+      "durationSeconds": 5.292375,
+      "decodeMillis": 1497,
+      "text": "يعني"
+    }
+  ]
+}

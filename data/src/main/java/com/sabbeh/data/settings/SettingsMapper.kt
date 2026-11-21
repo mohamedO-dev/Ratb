@@ -15,6 +15,8 @@ internal object SettingsMapper {
     private val HIDE_LEVEL = stringPreferencesKey("default_hide_level")
     private val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
     private val ASR_ENGINE = stringPreferencesKey("asr_engine")
+    private val ASR_MODEL_ID = stringPreferencesKey("asr_model_id")
+    private val ASR_WIFI_ONLY = booleanPreferencesKey("asr_wifi_only")
     private val SAVE_RECORDINGS = booleanPreferencesKey("save_recordings")
     private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
     private val ONBOARDING = booleanPreferencesKey("onboarding_completed")
@@ -28,6 +30,8 @@ internal object SettingsMapper {
             defaultHideLevel = preferences[HIDE_LEVEL].toEnumOrDefault(defaults.defaultHideLevel),
             playbackSpeed = preferences[PLAYBACK_SPEED] ?: defaults.playbackSpeed,
             asrEngine = preferences[ASR_ENGINE].toEnumOrDefault(defaults.asrEngine),
+            asrModelId = preferences[ASR_MODEL_ID] ?: defaults.asrModelId,
+            asrWifiOnly = preferences[ASR_WIFI_ONLY] ?: defaults.asrWifiOnly,
             saveRecordings = preferences[SAVE_RECORDINGS] ?: defaults.saveRecordings,
             notificationsEnabled = preferences[NOTIFICATIONS] ?: defaults.notificationsEnabled,
             onboardingCompleted = preferences[ONBOARDING] ?: defaults.onboardingCompleted
@@ -42,6 +46,8 @@ internal object SettingsMapper {
         preferences[HIDE_LEVEL] = sanitized.defaultHideLevel.name
         preferences[PLAYBACK_SPEED] = sanitized.playbackSpeed
         preferences[ASR_ENGINE] = sanitized.asrEngine.name
+        preferences[ASR_MODEL_ID] = sanitized.asrModelId
+        preferences[ASR_WIFI_ONLY] = sanitized.asrWifiOnly
         preferences[SAVE_RECORDINGS] = sanitized.saveRecordings
         preferences[NOTIFICATIONS] = sanitized.notificationsEnabled
         preferences[ONBOARDING] = sanitized.onboardingCompleted

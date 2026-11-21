@@ -1,0 +1,98 @@
+{
+  "engine": "whisper.cpp",
+  "label": "whisper-cpp-small-q5_1",
+  "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+  "machine": "x86_64",
+  "model": "ggml-small-q5_1.bin",
+  "modelBytes": 190085487,
+  "threads": 8,
+  "beamSize": 5,
+  "modelLoadMillis": 229.6,
+  "peakRssMb": 466.6,
+  "samples": [
+    {
+      "id": "001002",
+      "durationSeconds": 5.534,
+      "wallMillis": 3027.4,
+      "decodeMillis": 2797.9,
+      "text": "الحمد لله رب العالمين"
+    },
+    {
+      "id": "103002",
+      "durationSeconds": 5.739,
+      "wallMillis": 3255.8,
+      "decodeMillis": 3026.2,
+      "text": "إِنَّ الْإِنْسَانَ لَفِي خُسُرُ"
+    },
+    {
+      "id": "103003",
+      "durationSeconds": 12.494,
+      "wallMillis": 3435.3,
+      "decodeMillis": 3205.7,
+      "text": "إلا الذين آمنوا وعملوا الصالحات وتواصوا بالحق وتواصوا بالصبر"
+    },
+    {
+      "id": "108002",
+      "durationSeconds": 3.504,
+      "wallMillis": 2995.9,
+      "decodeMillis": 2766.3,
+      "text": "فصل لي لربك ونحو"
+    },
+    {
+      "id": "108003",
+      "durationSeconds": 5.192,
+      "wallMillis": 2632.0,
+      "decodeMillis": 2402.4,
+      "text": "إن شانئك هو الأبطر"
+    },
+    {
+      "id": "112002",
+      "durationSeconds": 2.486,
+      "wallMillis": 2880.9,
+      "decodeMillis": 2651.3,
+      "text": "الله الصمد"
+    },
+    {
+      "id": "112003",
+      "durationSeconds": 2.917,
+      "wallMillis": 3130.6,
+      "decodeMillis": 2901.1,
+      "text": "لَمْ يَلِدُ وَلَمْ يُولَدْ"
+    },
+    {
+      "id": "112004",
+      "durationSeconds": 4.805,
+      "wallMillis": 3213.0,
+      "decodeMillis": 2983.4,
+      "text": "ولم يكن له كفوًا أحد"
+    },
+    {
+      "id": "113002",
+      "durationSeconds": 3.592,
+      "wallMillis": 3131.6,
+      "decodeMillis": 2902.0,
+      "text": "من شر ما خلق"
+    },
+    {
+      "id": "113003",
+      "durationSeconds": 4.989,
+      "wallMillis": 3135.1,
+      "decodeMillis": 2905.5,
+      "text": "ومن شر غاسق إذا وقب"
+    },
+    {
+      "id": "114002",
+      "durationSeconds": 5.212,
+      "wallMillis": 2888.7,
+      "decodeMillis": 2659.1,
+      "text": "ملك الناس"
+    },
+    {
+      "id": "114003",
+      "durationSeconds": 5.292,
+      "wallMillis": 2937.7,
+      "decodeMillis": 2708.1,
+      "text": "إلهي الناس"
+    }
+  ]
+}

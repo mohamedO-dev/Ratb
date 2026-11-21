@@ -156,6 +156,27 @@ The app will detect a missing Arabic voice and show an install guide, but instal
 
 ---
 
+## 6a. ASR model download and microphone test (M5)
+
+1. Open **Settings → ASR** and confirm the Wi-Fi-only toggle (on by default).
+2. Download **Vosk small Arabic (~100 MB)**. Progress and cancel are in the card; an interrupted download resumes from the existing bytes.
+3. Tap **Test microphone**, grant `RECORD_AUDIO`, and speak a short Arabic phrase. Partial text, the final transcript, and the silence timeout appear on screen.
+4. Switch the engine to **System recognizer** to compare. The UI warns that it may use the network.
+
+The instrumented benchmark downloads the same model through the app's
+repository and transcribes pushed WAV samples:
+
+```bash
+python3 tools/asr-bench/fetch_samples.py --out tools/asr-bench/.samples
+ANDROID_SERIAL=emulator-5554 ./tools/asr-bench/run_android.sh
+```
+
+On the API 36 emulator the data partition is only 5.8 GB. The installed model
+uses ~287 MB; free space (`adb shell df -h /data`) before reinstalling APKs if
+installs fail with `Requested internal only, but not enough space`.
+
+---
+
 ## 7. Android Auto + Desktop Head Unit (M8)
 
 Do this later, when M8 starts. The DHU is a Linux program that simulates a car head unit; a real car is not required.
@@ -213,6 +234,12 @@ Official reference: <https://developer.android.com/training/cars/testing/dhu>
 ---
 
 ## 8. What I need from you once connected
+
+For MIUI `INSTALL_FAILED_USER_RESTRICTED`: unlock the phone, then enable
+**Developer options → Install via USB** and **USB debugging (Security
+settings)**; MIUI may require signing in to a Mi account and inserting a SIM.
+Keep the phone unlocked during `adb install`. If the phone is locked or the
+dialog is suppressed, adb cannot install even with USB debugging authorized.
 
 Run:
 

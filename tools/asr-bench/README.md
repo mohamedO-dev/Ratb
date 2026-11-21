@@ -1,0 +1,77 @@
+# ASR benchmark
+
+Measures Arabic word/character error rates, decode latency, real-time factor,
+and peak memory for the engines considered in M5. Audio is fetched on demand and
+is never committed.
+
+Results and the model decision live in
+[`docs/ASR_EVALUATION.md`](../../docs/ASR_EVALUATION.md).
+
+## Samples
+
+`samples.json` lists twelve short public Quran recitations (Alafasy, via
+`everyayah.com`) with their Uthmani reference text. They are a stand-in for the
+azkar this app will recognize: same language, mostly short utterances, but not
+dua-specific vocabulary.
+
+```bash
+python3 tools/asr-bench/fetch_samples.py --out tools/asr-bench/.samples
+```
+
+This downloads the MP3s with `curl`/`urllib`, converts them to 16 kHz mono PCM16
+WAV with `ffmpeg`, and writes `manifest.json`. `.samples/` and `.results/` are
+ignored by git.
+
+## Desktop runners
+
+```bash
+# Vosk (loads the model once, like the app)
+python3 -m venv .venv && .venv/bin/pip install vosk
+.venv/bin/python tools/asr-bench/run_vosk.py \
+  --manifest tools/asr-bench/.samples/manifest.json \
+  --model /path/to/vosk-model-small-ar-0.3 \
+  --out tools/asr-bench/.results/vosk-desktop.json
+
+# whisper.cpp (one CLI process per sample; subtracts measured model load)
+git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
+cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/whisper.cpp/build -j --target whisper-cli
+python3 tools/asr-bench/run_whisper.py \
+  --whisper-cli /tmp/whisper.cpp/build/bin/whisper-cli \
+  --model /path/to/ggml-base-q5_1.bin \
+  --out tools/asr-bench/.results/whisper-base.json
+
+python3 tools/asr-bench/score.py \
+  --manifest tools/asr-bench/.samples/manifest.json \
+  --results tools/asr-bench/.results/*.json \
+  --out tools/asr-bench/.results/summary.json
+```
+
+`score.py` uses the same normalization as
+`core/arabic/.../ArabicNormalizer.kt`, so the reported WER is what recite mode's
+matcher will see, not a generic text metric.
+
+## On-device
+
+`run_android.sh` pushes the samples to a connected device, downloads the pinned
+model through the real `FileAsrModelRepository` (same downloader, resume
+metadata, checksum, and installer as Settings), transcribes every sample, and
+pulls `vosk-android.json` for scoring:
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./tools/asr-bench/run_android.sh
+```
+
+The first run downloads ~100 MB over the device's network. Results are written
+to `tools/asr-bench/.results/`.
+
+## Limitations
+
+- The samples are recitation, not the user's azkar recordings; WER here is
+  indicative, not a guarantee for dua vocabulary.
+- Desktop and on-device latency are not directly comparable; both are reported.
+- whisper.cpp is measured through its CLI, so each utterance pays a process and
+  model-load cost. `run_whisper.py` reports both wall time and an estimated
+  decode-only time (wall time minus a measured silence run).
+- Peak RSS is whole-process memory for Vosk, and the largest child process for
+  whisper.cpp.

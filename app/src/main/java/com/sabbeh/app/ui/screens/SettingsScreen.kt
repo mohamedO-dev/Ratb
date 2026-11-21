@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sabbeh.app.AppLocale
 import com.sabbeh.app.R
+import com.sabbeh.app.ui.asr.AsrSettingsCard
 import com.sabbeh.core.model.AppSettings
 import com.sabbeh.core.model.HideLevel
 import com.sabbeh.core.model.ThemeMode
@@ -39,6 +40,7 @@ import com.sabbeh.core.model.ThemeMode
 fun SettingsScreen(
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenAsrTest: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -61,6 +63,11 @@ fun SettingsScreen(
         LanguageCard()
         AppearanceCard(settings, onUpdateSettings)
         ReaderDefaultsCard(settings, onUpdateSettings)
+        AsrSettingsCard(
+            settings = settings,
+            onUpdateSettings = onUpdateSettings,
+            onOpenTest = onOpenAsrTest
+        )
     }
 }
 

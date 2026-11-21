@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sabbeh.app.R
+import com.sabbeh.app.ui.asr.AsrTestScreen
 import com.sabbeh.app.ui.book.BookDetailScreen
 import com.sabbeh.app.ui.book.BookEditorScreen
 import com.sabbeh.app.ui.importer.ImportScreen
@@ -193,8 +194,12 @@ private fun SabbehNavHost(
         composable(SabbehDestination.SETTINGS.route) {
             SettingsScreen(
                 settings = settings,
-                onUpdateSettings = onUpdateSettings
+                onUpdateSettings = onUpdateSettings,
+                onOpenAsrTest = { navController.navigate(SabbehRoutes.ASR_TEST) }
             )
+        }
+        composable(SabbehRoutes.ASR_TEST) {
+            AsrTestScreen()
         }
         composable(
             route = SabbehRoutes.BOOK,

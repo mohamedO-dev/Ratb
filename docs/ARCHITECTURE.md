@@ -81,8 +81,32 @@ transcript ────┘
 `ArabicTextMatcher` has no Android, clock, randomness, or I/O dependency. Its
 default normalization is parity-tested against the Room search pipeline.
 `MatcherConfig` validates pass/grade thresholds and exposes `GradeThresholds`;
-the UI will consume the shared `RecallGrade` from `:core:model` in M6. See
+the UI consumes the shared `RecallGrade` from `:core:model` in M6. See
 [ARABIC_MATCHING.md](ARABIC_MATCHING.md).
+
+M5 adds the speech layer:
+
+```text
+AsrTestScreen → AsrTestViewModel → AsrEngineFactory
+                                     ├── VoskSpeechRecognizerEngine
+                                     │     └── AudioRecord 16 kHz → Vosk Recognizer
+                                     └── SystemSpeechRecognizerEngine
+                                           └── SpeechRecognizer (may use network)
+
+Settings → AsrSettingsCard → AsrSettingsViewModel
+                              → AsrModelRepository (FileAsrModelRepository)
+                                   ├── ModelDownloader (Range/If-Range, resume)
+                                   ├── ModelInstaller (SHA-256, atomic unzip)
+                                   └── ModelStore (app files/asr-models)
+```
+
+`SpeechRecognizerEngine` exposes a cold `Flow<AsrEvent>` of `Ready`, `Partial`,
+`Final`, `Amplitude`, `SilenceTimeout`, and `Error`. Capture and model loading
+run on background dispatchers; `VoskModelCache` keeps one native model per path
+and unloads it after an idle timeout. The model download is owned by an
+application-scoped repository so it survives Settings navigation; model files
+are never bundled in the APK. Network is used only by the downloader. See
+[ASR_EVALUATION.md](ASR_EVALUATION.md).
 
 ## Room v2
 
@@ -187,12 +211,15 @@ bootstrap preference mirrored for startup.
 
 - `allowBackup=false` plus excludes for cloud backup and device transfer.
 - Cleartext traffic disabled.
-- No network permission in M3. It will be limited to the ASR model download in
-  M5; TTS rejects network-only voices so zekr text is not sent off-device.
+- `INTERNET`/`ACCESS_NETWORK_STATE` are used only for the ASR model download
+  (pinned HTTPS URLs). TTS rejects network-only voices so zekr text is not sent
+  off-device, and local ASR leaves speech on the device. The system recognizer
+  fallback warns that it may use the network.
 - Exported components: the launcher activity and the media `PlaybackService`
   (required for system media controls and future Android Auto). The service has
   no browse library yet and only exposes the active media session.
 - TTS output is cached in app-private `cacheDir`; attached audio keeps a
   persistable SAF read grant and is never copied or uploaded.
-- ASR, TTS, and file parsing will run off the main thread; transcripts are never
-  logged.
+- ASR, TTS, and file parsing run off the main thread; microphone transcripts
+  are never logged. The on-device benchmark writes transcripts only for
+  developer-pushed public sample audio, inside app-private storage.

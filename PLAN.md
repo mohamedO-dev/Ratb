@@ -1,7 +1,7 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Milestones 1–4 complete; awaiting go-ahead for Milestone 5
-**Date:** 2026-11-19  
+**Status:** Milestones 1–5 complete; awaiting go-ahead for Milestone 6
+**Date:** 2026-11-21  
 **App name:** **سبٍح / Sabbeh** (confirmed)
 
 **ApplicationId:** `com.sabbeh.app` (can change until the first signed release)
@@ -65,7 +65,7 @@
 | In-car speed control | Phone UI only; standard media controls in the car. | Playback speed is not a standard, consistently exposed Android Auto media control. |
 | In-car "start review" voice command | Standard media voice actions only (search + play). A custom "start review" voice intent is not a supported media voice action. | Must stay within Gemini/Google Assistant media voice integration (`VC-1`). |
 | Full حصن المسلم | Conditional on the content gate in §12. | Text must come from a verifiable dataset with a documented license and must be reviewed by a qualified person. If the gate fails, the app ships the importer plus a small, clearly-labelled, sourced sample, and I will tell you. |
-| Default offline ASR | Evaluate Vosk Arabic and whisper.cpp, then choose based on measured accuracy/latency/memory. Likely default: a ~100 MB Vosk Arabic model, with the 318 MB model as an optional higher-accuracy download. | Keeps the APK small; the choice will be evidence-based in `docs/ASR_EVALUATION.md`, not assumed. |
+| Default offline ASR | Measured M5: whisper.cpp small q5_1 (181 MB) is the default; Vosk remains optional and is labelled low-accuracy for Quranic recitation. | Keeps the APK small; the choice is evidence-based in `docs/ASR_EVALUATION.md`, not assumed. |
 | Arabic TTS | Use the device's TTS engine, detect Arabic voice availability, and guide installation if missing. | TTS voices cannot be reliably bundled/licensed; offline Arabic TTS depends on the installed engine. Recorded audio remains the alternative. |
 
 **Consequence:** the phone app is the complete product; the car app is a safe playback/practice companion. This is the maximum I can responsibly ship under current Android Auto policy.
@@ -598,10 +598,12 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
   lint, and debug/release builds green; no Android dependencies; commit.
 
 ### M5 — ASR interface, on-device engine, model manager, evaluation
+**Status:** complete (2026-11-21).
 - `SpeechRecognizerEngine` + events/errors; Vosk engine; whisper.cpp evaluation spike; Android SpeechRecognizer fallback.
 - Model downloader with resume/checksum/progress/cancel; settings UI; permission + silence handling.
 - Benchmark script + `docs/ASR_EVALUATION.md` with measured results and chosen default.
 - **Exit:** transcribe Arabic test audio on emulator using downloaded model; resume/checksum tests; no network except download; commit.
+- **Measured:** whisper.cpp small q5_1 16.7% WER / 5.9% CER; Vosk small 95.8% (97.9% on device), MGB-2 77.1%. M6 default is whisper.cpp small; Vosk remains selectable and labelled low-accuracy.
 
 ### M6 — Recite mode and per-word feedback
 - Wire ASR → matcher; recitation screen; partial/final transcript; per-word colors/semantics; score/pass/grade; concealment levels; save attempt; optional recording retention.
@@ -652,7 +654,7 @@ Decided so far:
 
 1. **App name:** **سبٍح / Sabbeh**. Proposed `applicationId`: `com.sabbeh.app`. Confirm the ID or send your preferred one; it should be unique on Play.
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
-3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED`; see `docs/DEVICE_SETUP.md`. M3 verification also used the API 36.1 emulator. Real-device ASR/mic/TTS tests still need a successful install before M5.
+3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED` while locked; see `docs/DEVICE_SETUP.md`. M3 and M5 verification used the API 36.1 emulator. Real-device ASR/mic/TTS and whisper CPU/latency tests still need a successful install before release.
 
 Still needed before M5 / release:
 
@@ -661,11 +663,11 @@ Still needed before M5 / release:
    - **B:** A plus an optional **AAOS-only parked review** module added as M10 (full review when parked, media-only while driving).
    - **C:** A plus an experimental **templated media** branch for closed testing only, not production.
 5. **Content gate.** The source/commit/checksum/license are recorded, but qualified review is still pending. Who will do it? Until then, only the debug-only 3-zekr sample is present; release builds have no azkar text.
-6. **ASR default.** Approve model **download** on first use (~100 MB Vosk small Arabic default candidate; optional 318 MB model) rather than bundling in the APK. *(Recommended: download, Wi-Fi-only by default.)*
+6. **ASR default.** Decided by the M5 measurements in `docs/ASR_EVALUATION.md`: default to **whisper.cpp small q5_1 (181 MB download)**, with Vosk models optional and labelled low-accuracy for Quranic recitation. Nothing is bundled in the APK; download is Wi-Fi-only by default. whisper.cpp integration lands in M6.
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 
-M1–M4 are complete. M4 awaits review; reply with a go-ahead for M5 plus any choices for item 4 (when scheduled) and item 5; items 6–8 remain the recommended defaults.
+M1–M5 are complete. M5 awaits review; reply with a go-ahead for M6 plus a decision on item 5 when content work is scheduled. Items 4 and 7–8 remain as previously agreed.
 
 ---
 

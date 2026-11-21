@@ -29,6 +29,11 @@ Thumbs.db
 __pycache__/
 *.pyc
 
+# ASR benchmark downloads and results
+tools/asr-bench/.samples/
+tools/asr-bench/.results/
+.venv/
+
 # Candidate content is local until it passes the review gate
 content/incoming/
 

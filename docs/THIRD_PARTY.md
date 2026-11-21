@@ -29,11 +29,26 @@ variable font's default weight.
 - Text-to-speech uses the voice engine installed on the device. No TTS engine,
   voice data, or model is bundled with the APK.
 
+## ASR engines
+
+| Component | Version | License | Use |
+|---|---|---|---|
+| `com.alphacephei:vosk-android` | 0.3.75 | Apache 2.0 | On-device streaming recognizer (M5) |
+| Vosk / Kaldi native libraries (inside the AAR) | 0.3.75 | Apache 2.0 | Decoder runtime |
+| whisper.cpp (`ggml-org/whisper.cpp`) | 1.9.5 | MIT | Evaluated in M5; Android JNI integration lands in M6 |
+| OpenAI Whisper GGML models (`ggml-*-q5_1.bin`) | — | MIT | Evaluated in M5; downloaded, never bundled |
+
+Only the Vosk AAR is a Gradle dependency. whisper.cpp is built and run from the
+benchmark tooling; the app does not link it yet. `ffmpeg` is used by the
+developer-only sample script to convert public MP3s and is not shipped.
+
 ## ASR models
 
-ASR models are **not** bundled in the APK. The model manager (M5) will show the
-model name, size, source URL, and SHA-256 before download, and will require an
-explicit user action. No model is committed to this repository.
+ASR models are **not** bundled in the APK. The model manager shows the model
+name, size, source URL, and SHA-256 before download, and requires an explicit
+user action. No model or sample audio is committed to this repository. Catalog
+URLs and checksums are pinned in `AsrModelCatalog` and
+[`ASR_EVALUATION.md`](ASR_EVALUATION.md).
 
 ## Content
 

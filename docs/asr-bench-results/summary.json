@@ -1,0 +1,803 @@
+{
+  "samples": 12,
+  "engines": [
+    {
+      "label": "vosk-small-ar-0.3-android",
+      "engine": "vosk",
+      "model": "vosk-small-ar-0.3",
+      "modelBytes": 301225955,
+      "wer": 0.9792,
+      "cer": 0.9784,
+      "wordErrors": 47,
+      "referenceWords": 48,
+      "meanDecodeMillis": 1317.1,
+      "p95DecodeMillis": 1506,
+      "rtf": 0.256,
+      "peakRssMb": 627,
+      "modelLoadMillis": 3455,
+      "host": "Android 16 (API 36)",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 9,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 3,
+          "insertions": 0,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 5,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.75,
+          "substitutions": 1,
+          "deletions": 2,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 5,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "vosk-ar-mgb2-0.4",
+      "engine": "vosk",
+      "model": "vosk-model-ar-mgb2-0.4",
+      "modelBytes": 698195675,
+      "wer": 0.7708,
+      "cer": 0.5892,
+      "wordErrors": 37,
+      "referenceWords": 48,
+      "meanDecodeMillis": 3398.7,
+      "p95DecodeMillis": 3749.7,
+      "rtf": 0.66,
+      "peakRssMb": 739.3,
+      "modelLoadMillis": 987.7,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 1.0,
+          "substitutions": 4,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.75,
+          "substitutions": 2,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.778,
+          "substitutions": 3,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 1.333,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 1,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.75,
+          "substitutions": 0,
+          "deletions": 3,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.5,
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.4,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.75,
+          "substitutions": 0,
+          "deletions": 3,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "vosk-small-ar-0.3",
+      "engine": "vosk",
+      "model": "vosk-model-small-ar-0.3",
+      "modelBytes": 301225955,
+      "wer": 0.9583,
+      "cer": 0.8865,
+      "wordErrors": 46,
+      "referenceWords": 48,
+      "meanDecodeMillis": 895.2,
+      "p95DecodeMillis": 1096.4,
+      "rtf": 0.174,
+      "peakRssMb": 573.5,
+      "modelLoadMillis": 2162.2,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 3,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 2,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 9,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.5,
+          "substitutions": 0,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.8,
+          "substitutions": 3,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 4,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 5,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 2,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 1.0,
+          "substitutions": 0,
+          "deletions": 2,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "whisper-cpp-base-q5_1",
+      "engine": "whisper.cpp",
+      "model": "ggml-base-q5_1.bin",
+      "modelBytes": 59707625,
+      "wer": 0.5625,
+      "cer": 0.1892,
+      "wordErrors": 27,
+      "referenceWords": 48,
+      "meanDecodeMillis": 1242.7,
+      "p95DecodeMillis": 1327.4,
+      "rtf": 0.241,
+      "peakRssMb": 199.3,
+      "modelLoadMillis": 149.8,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.75,
+          "substitutions": 2,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.333,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 1,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.75,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.5,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 1.0,
+          "substitutions": 4,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.4,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.6,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 0.5,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "whisper-cpp-small-q5_1-greedy",
+      "engine": "whisper.cpp",
+      "model": "ggml-small-q5_1.bin",
+      "modelBytes": 190085487,
+      "wer": 0.25,
+      "cer": 0.0811,
+      "wordErrors": 12,
+      "referenceWords": 48,
+      "meanDecodeMillis": 2610.8,
+      "p95DecodeMillis": 2654.5,
+      "rtf": 0.507,
+      "peakRssMb": 349.8,
+      "modelLoadMillis": 238.9,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.5,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.444,
+          "substitutions": 4,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 0.667,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 0.5,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "whisper-cpp-small-q5_1",
+      "engine": "whisper.cpp",
+      "model": "ggml-small-q5_1.bin",
+      "modelBytes": 190085487,
+      "wer": 0.1667,
+      "cer": 0.0595,
+      "wordErrors": 8,
+      "referenceWords": 48,
+      "meanDecodeMillis": 2825.8,
+      "p95DecodeMillis": 3026.2,
+      "rtf": 0.549,
+      "peakRssMb": 466.6,
+      "modelLoadMillis": 229.6,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.222,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 0.667,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 1,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 0.5,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    },
+    {
+      "label": "whisper-cpp-tiny-q5_1",
+      "engine": "whisper.cpp",
+      "model": "ggml-tiny-q5_1.bin",
+      "modelBytes": 32152673,
+      "wer": 0.6458,
+      "cer": 0.3243,
+      "wordErrors": 31,
+      "referenceWords": 48,
+      "meanDecodeMillis": 592.4,
+      "p95DecodeMillis": 772.6,
+      "rtf": 0.115,
+      "peakRssMb": 133.0,
+      "modelLoadMillis": 110.3,
+      "host": "Linux-6.18.55-1-MANJARO-x86_64-with-glibc2.44",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.75,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.5,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.667,
+          "substitutions": 6,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 1,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.75,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.5,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.25,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.6,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.75,
+          "substitutions": 3,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.4,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 1.0,
+          "substitutions": 1,
+          "deletions": 1,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 1.0,
+          "substitutions": 2,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    }
+  ]
+}
