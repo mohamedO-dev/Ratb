@@ -9,9 +9,9 @@ in the working tree and committed in this session.
 ## Where the project is
 
 Milestones M1–M9 are implemented. The app builds in debug and R8-minified
-release, and the JVM test, lint, detekt, and ktlint gates are green. There is no
-connected device or emulator on this workstation right now (`adb devices` is
-empty), so nothing was exercised on hardware in this session.
+release, and the JVM test, lint, detekt, and ktlint gates are green. On
+2026-11-23 the M9 flows were exercised on the `Medium_Phone_API_36.1` AVD
+(API 36); no physical device was connected and the DHU is not installed.
 
 ### M9 deliverables
 
@@ -32,7 +32,6 @@ empty), so nothing was exercised on hardware in this session.
 
 ### Known gaps in M9
 
-- The backup import path has JVM codec tests but no device round-trip yet.
 - "Merge" upserts whole daily-stat rows; it does not add counts to existing rows.
 - The streak is computed inside the 30-day stats window, so it is capped at 30
   in the UI.
@@ -48,15 +47,38 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 ./gradlew test ktlintCheck detekt lintDebug :app:assembleDebug   # pass
 ./gradlew :app:assembleRelease                                   # pass (unsigned)
+./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest  # pass
 ```
 
-No `connectedDebugAndroidTest`, no emulator run, and no DHU run.
+Emulator (API 36.1) results:
+
+- All 10 `:data` instrumentation tests pass, including Room migration and import.
+- Both `:app` tests pass; the ASR benchmark is skipped unless its model and
+  samples are provisioned.
+- `SabbehNavigationTest` was fixed for the new onboarding gate: it now waits for
+  settings to load, taps **Get started** when onboarding appears, and then walks
+  Today → Library → Stats → Settings → Today.
+- Manual: clearing app data shows onboarding; **Get started** reaches Today and
+  onboarding does not reappear after force-stop/restart. Statistics renders the
+  30-day empty state and the debug book's 0/3 progress.
+- Manual backup round-trip: exported `sabbeh-backup.json` (3.67 kB, format
+  version 1) through the SAF picker; imported it once with **Merge** and once
+  with **Replace**. Both reported 4 items, and Stats still showed one book with
+  three azkar (no duplicates, cascade delete survived replace).
+- Release smoke: the R8 APK was signed with the local debug key only for testing,
+  installed, and launched on a cleared data set; onboarding appeared and the
+  crash buffer stayed empty. The real release still needs its own signing config.
+
+Not run: physical Mi 9T, DHU, TalkBack, 200% font scale, rotation, airplane
+mode, reminder delivery, or the whisper/recite hardware check.
 
 ## Remaining work (in priority order)
 
-1. **Device/emulator validation** of M6–M9: recite/whisper stop behavior, model
-   download, backup round-trip, onboarding persistence after process death,
-   reminder delivery, font scale 200%, TalkBack, airplane mode, rotation.
+1. **Remaining validation**: whisper/recite stop behavior and model download on
+   the emulator, reminder delivery, font scale 200%, TalkBack, rotation,
+   airplane mode, plus the physical Mi 9T check (MIUI still blocks installs
+   while locked). The M9 onboarding/stats/backup paths already passed on the
+   API 36.1 emulator.
 2. **Release readiness**: choose a signing setup outside the repo, bump
    `versionCode`/`versionName`, confirm `com.sabbeh.app`, run
    `docs/RELEASE_CHECKLIST.md` end to end.

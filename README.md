@@ -206,9 +206,12 @@ Instrumentation tests require a connected device or emulator:
 
 The app is smoke-tested on an API 36.1 emulator, including attached audio,
 repeat, media controls, reader settings, process-restart persistence, and the
-M5 model download/transcription benchmark. M6 recite/whisper flows are covered
-by JVM tests; on-phone whisper latency and memory are still unmeasured because
-the Xiaomi Mi 9T / Android 11 test device continues to reject installs with MIUI
+M5 model download/transcription benchmark. The 2026-11-23 M9 pass also covered
+first-launch onboarding and its persistence, the statistics screen, backup
+export plus merge/replace import, the navigation instrumentation test, and an
+R8 release install/launch. M6 recite/whisper flows are covered by JVM tests;
+on-phone whisper latency and memory are still unmeasured because the Xiaomi
+Mi 9T / Android 11 test device continues to reject installs with MIUI
 `INSTALL_FAILED_USER_RESTRICTED` while locked. Specify `ANDROID_SERIAL` when
 more than one device is connected.
 
@@ -219,7 +222,8 @@ more than one device is connected.
   system recognizer (Settings warns that it may use the network). Cleartext
   traffic is disabled and no telemetry endpoint exists. Speech audio never
   leaves the device when a downloaded local model is used.
-- Android backup is disabled; user-controlled JSON backup/restore arrives in M9.
+- Android system backup is disabled; user-controlled JSON backup/restore is
+  available from Settings and stays a local file.
 - Recitation transcripts are matched in memory and are never logged. A recite
   attempt stores only its score, grade, duration, and review metadata.
 - Audio recordings are off by default. When "save recordings" is enabled, the

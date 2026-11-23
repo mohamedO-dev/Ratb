@@ -2,6 +2,7 @@ package com.sabbeh.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +17,7 @@ class SabbehNavigationTest {
 
     @Test
     fun bottomNavigationOpensEachPlaceholderScreen() {
+        skipOnboardingIfPresent()
         composeRule.onNodeWithTag("today_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_library").performClick()
@@ -30,4 +32,21 @@ class SabbehNavigationTest {
         composeRule.onNodeWithTag("nav_today").performClick()
         composeRule.onNodeWithTag("today_screen").assertIsDisplayed()
     }
+
+    /**
+     * Settings load asynchronously, and a first launch lands on onboarding instead
+     * of Today. Wait for either route, then complete onboarding if it appeared.
+     */
+    private fun skipOnboardingIfPresent() {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            hasNode("onboarding_start") || hasNode("today_screen")
+        }
+        if (hasNode("onboarding_start")) {
+            composeRule.onNodeWithTag("onboarding_start").performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) { hasNode("today_screen") }
+        }
+    }
+
+    private fun hasNode(tag: String): Boolean =
+        composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 }

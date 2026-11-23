@@ -660,8 +660,11 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
   `:app:assembleRelease` succeeds.
 - [`docs/PRIVACY.md`](docs/PRIVACY.md) and
   [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) added; README updated.
-- **Open:** no TalkBack/font-scale run yet; backup round-trip and the full offline
-  flow still need a device/emulator run; release is unsigned; DHU verification
+- **Verified on the API 36.1 emulator (2026-11-23):** first-launch onboarding and
+  persistence, statistics, backup export plus merge/replace import, the
+  navigation smoke test, and an R8 release install/launch (test-signed).
+- **Open:** no TalkBack/font-scale/rotation/airplane-mode run yet; reminder and
+  whisper/recite hardware checks remain; release is unsigned; DHU verification
   from M8 carries over.
 
 ---
