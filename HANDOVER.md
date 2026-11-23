@@ -1,122 +1,90 @@
-# Handover — Sabbeh after M6 scope changes
+# Handover — Sabbeh after M9
 
-**Date:** 2026-11-21
-**Branch:** `main` (last committed: `28c5e41`, M5 ASR work; the M6 + this
-session's changes are in the working tree)
+**Date:** 2026-11-23
+**Branch:** `main`
+**Last committed milestone:** M8 (`482343b`, Android Auto media app); M9
+(statistics, backup/restore, onboarding, R8, privacy/release docs) is complete
+in the working tree and committed in this session.
 
-## What changed in this session
+## Where the project is
 
-The product no longer has text-to-speech, transcription is live while the user
-speaks, and the stop button is reliable.
+Milestones M1–M9 are implemented. The app builds in debug and R8-minified
+release, and the JVM test, lint, detekt, and ktlint gates are green. There is no
+connected device or emulator on this workstation right now (`adb devices` is
+empty), so nothing was exercised on hardware in this session.
 
-### 1. TTS removed
+### M9 deliverables
 
-- Deleted `AndroidTtsSynthesizer`, `TtsCacheStore`, `TtsCacheKey`, and the TTS
-  cache-key test.
-- `AudioResolver` now returns `Ready` for an attached recording,
-  `NoAudioAttached`, or `AttachedAudioUnavailable`; it never synthesizes.
-- Reader banner offers **Attach audio** when nothing is attached, **Remove
-  audio** for a broken attachment, and retry for playback failures.
-- Removed `reader_tts_*` / `reader_install_voice_data` strings in both locales;
-  added `reader_no_audio_attached` and `reader_attach_audio_action`.
-- Docs updated: `README.md`, `docs/ARCHITECTURE.md`, `docs/AUDIO_PLAYBACK.md`,
-  `docs/THIRD_PARTY.md`, `docs/DEVICE_SETUP.md`; `PLAN.md` §9 carries a
-  scope-change note.
-- The microphone test and recite screens are unchanged in behavior.
+- **Statistics** — `StatsViewModel`/`StatsScreen` show 30-day review, minute, and
+  average-score totals, the current streak, learning/mastered counts, recent
+  days, and per-book mastery.
+- **Backup/restore** — `BackupCodec` (versioned JSON) plus
+  `BackupRepositoryImpl`; books, azkar, progress, review logs, and daily stats
+  are exported. Import validates references and duplicates, then merges or
+  replaces transactionally. Audio bytes are never included.
+- **Onboarding** — first launch routes to `OnboardingScreen`; settings are read
+  before the NavHost is composed, so returning users do not see a flash. The
+  gate is persisted in `AppSettings.onboardingCompleted`.
+- **Release** — R8/shrinking enabled with a JNI keep rule for
+  `com.sabbeh.data.asr.whisper.WhisperNative`; the release APK builds.
+- **Docs** — `docs/PRIVACY.md`, `docs/RELEASE_CHECKLIST.md`, README/PLAN
+  updated.
 
-### 2. Real-time transcription
+### Known gaps in M9
 
-- Vosk is a streaming recognizer and already published partials per frame.
-- whisper (the shipped default) now publishes a throttled partial every
-  **1.2 s** once **0.8 s** of audio exists (was 2.5 s / 2.0 s), decoding only
-  the latest **15 s** window so partial latency stays flat as the buffer grows.
-  The final decode still uses the whole utterance.
-- `PcmBuffer.tail(...)` was added for the partial window and is unit-tested.
+- The backup import path has JVM codec tests but no device round-trip yet.
+- "Merge" upserts whole daily-stat rows; it does not add counts to existing rows.
+- The streak is computed inside the 30-day stats window, so it is capped at 30
+  in the UI.
+- No TalkBack, 200% font-scale, rotation, or airplane-mode pass has been run.
+- Release signing is not configured; `:app:assembleRelease` produces an unsigned
+  APK. `versionCode`/`versionName` are still `1`/`0.1.0`.
 
-### 3. Stop button fixed
+## Verification run in this session
 
-Root cause: the capture loop blocked in `AudioRecord.read`, and a stop only set
-a flag that was checked at the top of the loop. While whisper was mid-decode the
-UI also stayed on "Listening", so taps looked ignored.
+```bash
+export JAVA_HOME=/opt/android-studio/jbr
+export PATH="$JAVA_HOME/bin:$PATH"
 
-- Both engines' `stop()`/`cancel()` now call `recorder.stop()` to unblock the
-  read, then join the capture job with a **4 s** timeout; a stuck job is
-  cancelled. A negative read caused by that stop is no longer reported as an
-  error.
-- `AsrTestViewModel` and `ReciteViewModel` expose `isStopping`, show
-  "Stopping…", disable the button while stopping, and abort the session after a
-  **6 s** UI timeout so the microphone is always released.
-- This changes state, so the existing Compose screens now render a stopping
-  state instead of appearing frozen.
+./gradlew test ktlintCheck detekt lintDebug :app:assembleDebug   # pass
+./gradlew :app:assembleRelease                                   # pass (unsigned)
+```
 
-### 4. Nawah-ASR evaluated (not yet integrated)
+No `connectedDebugAndroidTest`, no emulator run, and no DHU run.
 
-The checkpoint at `~/Documents/code/voice_project/Nawah-ASR-60M-Max-Arabic`
-(239 MB, SHA-256 `0a2a98be…c483bbb`) was run on the same twelve Quran clips
-through `parakeet_model.transcribe`, PyTorch 2.15 CPU, 2 threads:
+## Remaining work (in priority order)
 
-| Engine | WER | CER | Mean decode | RTF |
-|---|---|---|---|---|
-| **Nawah-ASR-60M** | **8.3%** | **2.7%** | **87 ms** | **0.017** |
-| whisper small q5_1, beam 5 | 16.7% | 5.9% | 2826 ms | 0.55 |
-
-Eleven of twelve ayahs are exact after app normalization; the four remaining
-word errors are hamza/spelling variants. Raw output is in
-`docs/asr-bench-results/nawah-60m.json` / `.md`, and the method is recorded in
-`docs/ASR_EVALUATION.md`. The model is a PyTorch checkpoint, so it cannot ship
-on Android yet; whisper small remains the default until an ONNX build exists.
-
-## Verification run
-
-- `:app:compileDebugKotlin`, `:app:assembleDebug`, `:app:lintDebug` — pass.
-- `:app:testDebugUnitTest :data:testDebugUnitTest :domain:test
-  :core:arabic:test :core:model:test` — pass.
-- `ktlintCheck detekt` — pass.
-- No device/emulator run this session; the stop-button behavior was not
-  exercised on hardware.
-
-## Remaining work
-
-1. **Nawah on-device engine (recommended next milestone).**
-   Export `encoder` / `decoder` / `joiner` to ONNX and integrate through
-   `onnxruntime-android` (sherpa-onnx already decodes `nemo_transducer` TDT
-   graphs). Requirements:
-   - 128-mel kaldi fbank parity: 25 ms window, 10 ms shift, povey, no dither,
-     `snip_edges=false`, ×32768 scaling, 16 kHz mono.
-   - TDT greedy decode with durations `[0,1,2,3,4]`, blank 0, token cap per
-     frame; 1024-unit Metaspace BPE.
-   - Stream partials every 300–500 ms with a bounded left context; final decode
-     on stop/silence. Never log transcripts.
-   - New `AsrEngine.NAWAH` (or reuse `WHISPER` slot), catalog entry with pinned
-     SHA-256 and download size, idle unload, and the same model-manager path.
-   - Acceptance: WER within ~2 points of the desktop 8.3% on the same twelve
-     clips, and RTF < 0.5 on the API 36 emulator.
-2. **Test on the Xiaomi Mi 9T.** Installs still fail with MIUI
-   `INSTALL_FAILED_USER_RESTRICTED` while locked. Unlock, enable
-   "Install via USB", then check mic capture, stop latency, and phone RTF.
-3. **Live word-level feedback.** With Nawah, emit stable partial tokens so
-   recite mode can highlight words as they are spoken instead of only at final.
-4. **Finish the TTS cleanup** if any UI copy elsewhere still implies listen mode
-   without an attachment (search `docs/` and `PLAN.md`; the plan is otherwise a
-   historical record).
-5. **Push to GitHub.** No git remote is configured and `gh` is not installed.
-   Add the remote URL, exclude `freebuff-chat-*.md` (local transcript export),
-   then push.
+1. **Device/emulator validation** of M6–M9: recite/whisper stop behavior, model
+   download, backup round-trip, onboarding persistence after process death,
+   reminder delivery, font scale 200%, TalkBack, airplane mode, rotation.
+2. **Release readiness**: choose a signing setup outside the repo, bump
+   `versionCode`/`versionName`, confirm `com.sabbeh.app`, run
+   `docs/RELEASE_CHECKLIST.md` end to end.
+3. **Android Auto (M8) DHU run** — the SDK extra is still not installed, so the
+   browse/play/voice-search test is pending.
+4. **Content gate** — bundled حصن المسلم text still needs a documented source,
+   checksum, and qualified review; release builds intentionally contain no azkar.
+5. **Optional Nawah-ASR-60M on-device engine** (from the previous handover).
+   Desktop accuracy is 8.3% WER / 2.7% CER at RTF 0.017 on 12 clips. The
+   checkpoint at `~/Documents/code/voice_project/Nawah-ASR-60M-Max-Arabic`
+   (`nawah_asr_60m_max_arabic.pt`, SHA-256
+   `0a2a98beb49973845cf86a1dbad0f2170a3ac77c707d4a4a45beedc818483bbb`) must be
+   exported encoder/decoder/joiner → ONNX, decoded with NeMo-TDT greedy rules
+   through `onnxruntime-android`, and fed 128-mel kaldi fbank features. Keep
+   whisper small as the fallback; stream partials every ~400 ms; never log
+   transcripts. Acceptance: WER within ~2 points of desktop and RTF < 0.5 on the
+   API 36 emulator.
+6. **GitHub** — no remote is configured and `gh` is not installed. Add the
+   remote and push when available; `freebuff-chat-*.md` is already gitignored.
 
 ## Copy-paste prompt for the next session
 
-> Continue the Sabbeh Android app (`~/Documents/code/azkar_app`). TTS is gone,
-> ASR partials are live, and the stop button now unblocks capture with a
-> timeout. Next: integrate Nawah-ASR-60M on device. Use the local checkpoint at
-> `~/Documents/code/voice_project/Nawah-ASR-60M-Max-Arabic`
-> (`nawah_asr_60m_max_arabic.pt`, 239 MB, sha256
-> `0a2a98beb49973845cf86a1dbad0f2170a3ac77c707d4a4a45beedc818483bbb`) and
-> `tokenizer_bpe1024.json`; desktop accuracy is 8.3% WER / 2.7% CER at RTF 0.017
-> on the 12 benchmark clips. Export encoder/decoder/joiner to ONNX, run them via
-> `onnxruntime-android` with NeMo-TDT greedy decoding, kaldi 128-mel fbank
-> parity, and streaming partials every ~400 ms. Add it to the model catalog
-> (pinned checksum, download size, idle unload) behind a new engine option while
-> whisper small stays the fallback, then verify on the API 36 emulator with
-> `tools/asr-bench` and report WER/RTF. Do not log transcripts. Finally, check
-> the stop button on a real recording session on the emulator and on the Mi 9T
-> if it accepts installs.
+> Continue the Sabbeh Android app (`~/Documents/code/azkar_app`). M1–M9 are
+> implemented and committed; all JVM tests, ktlint, detekt, lint, debug, and
+> unsigned release builds pass as of 2026-11-23. Next: validate M6–M9 on a
+> device/emulator (recite + stop, backup round-trip, onboarding persistence,
+> reminder, TalkBack, 200% font, airplane mode) and run
+> `docs/RELEASE_CHECKLIST.md`. Then configure release signing and bump the
+> version, run the Android Auto DHU check if the SDK extra can be installed, and
+> only after that consider the optional Nawah-ASR ONNX engine described in
+> `HANDOVER.md`. Do not log transcripts. Report what could not be run.

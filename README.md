@@ -3,15 +3,30 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 7 complete.** The app supports books/azkar CRUD,
-> Arabic-aware search, import, a labelled debug-only Hisn al-Muslim sample, an
-> offline reader with attached-audio playback and repeat, and a pure JVM Arabic
-> matcher. M6 adds a whisper.cpp JNI engine, the default `ggml-small-q5_1`
-> model, and a recite screen with live transcripts and per-word feedback. M7
-> adds a pure near/far scheduler, a Today dashboard, an interleaved review
-> session with `AGAIN` reinsertion, daily caps, study-day boundaries, and a
-> WorkManager reminder. It is still not release-ready: Android Auto, backup,
-> statistics, and full reviewed content are later milestones.
+> **Status: Milestone 9 implemented (2026-11-21).** The app has books/azkar
+> CRUD, Arabic-aware search and import, an offline reader with attached-audio
+> playback, a pure Arabic matcher, and on-device whisper/Vosk recitation checks
+> with per-word feedback. The review scheduler, Today dashboard, recap session,
+> and reminders arrived in M7; browse/playback on Android Auto in M8; and
+> statistics, JSON backup/restore, first-launch onboarding, an R8 release build,
+> and privacy/release docs in M9.
+>
+> **Not release-ready yet:** bundled azkar still need qualified review, release
+> signing is not configured, the M8/M9 device, DHU, accessibility, backup
+> round-trip, and full offline runs are pending, and the optional Nawah-ASR
+> on-device engine is not integrated.
+
+## What exists in M9
+
+- Statistics screen with 30-day totals, streak, learning/mastered counts, recent
+  days, and per-book mastery.
+- Backup and restore: a versioned JSON file (books, azkar, progress, review logs,
+  daily stats; audio is not copied) with merge or replace import.
+- First-launch onboarding, and settings are loaded before routing so it does not
+  flash for returning users.
+- R8-minified release build (JNI keep rule for whisper) plus
+  [`docs/PRIVACY.md`](docs/PRIVACY.md) and
+  [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 
 ## What exists in M8
 

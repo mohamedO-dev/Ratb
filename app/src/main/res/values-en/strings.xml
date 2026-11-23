@@ -298,4 +298,38 @@
     <string name="notification_title">Time to review your azkar</string>
     <string name="notification_body">Open Sabbeh to review what is due.</string>
     <string name="auto_library_title">Sabbeh</string>
+
+    <string name="stats_hint">A summary of the last 30 days of review.</string>
+    <string name="stats_reviews">Reviews</string>
+    <string name="stats_minutes">Minutes</string>
+    <string name="stats_average">Average score</string>
+    <string name="stats_streak">Streak: %1$d</string>
+    <string name="stats_mastered">Mastered: %1$d</string>
+    <string name="stats_learning">Learning: %1$d</string>
+    <string name="stats_recent_days">Recent days</string>
+    <string name="stats_empty">No reviews recorded yet.</string>
+    <string name="stats_books">Book progress</string>
+    <string name="stats_no_books">No books with azkar yet.</string>
+    <string name="stats_day_counts">New %1$d · Review %2$d</string>
+    <string name="stats_book_counts">%1$d / %2$d mastered</string>
+
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_hint">Export books, progress, and review history as JSON, or restore them. Audio recordings are not included.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_backup_working">Working…</string>
+    <string name="settings_backup_exported">Backup exported.</string>
+    <string name="settings_backup_imported">Imported %1$d items.</string>
+    <string name="settings_backup_failed">Could not complete the operation. Check the file and try again.</string>
+    <string name="settings_backup_confirm_title">Replace your data?</string>
+    <string name="settings_backup_confirm_body">Importing replaces the current books, progress, and review history. Re-link audio recordings after importing.</string>
+    <string name="settings_backup_merge">Merge</string>
+    <string name="settings_backup_replace">Replace</string>
+    <string name="settings_backup_cancel">Cancel</string>
+
+    <string name="onboarding_body">Memorize azkar with spaced review, listening, recitation checks, and progress tracking.</string>
+    <string name="onboarding_point_review">Reviews are scheduled automatically based on how well you know each zekr.</string>
+    <string name="onboarding_point_audio">Attach a recording to any zekr, or use the on-device recognizer to check recitation.</string>
+    <string name="onboarding_point_privacy">Everything runs on your device; no text or audio is sent to a server.</string>
+    <string name="onboarding_start">Get started</string>
 </resources>

@@ -648,10 +648,21 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
 - **Exit:** DHU browse/play/next/voice search works; car restrictions documented; commit.
 
 ### M9 — Statistics, backup/restore, polish, accessibility, release docs
-- Statistics screen, backup/restore with preview/merge/replace, onboarding completion, error/empty states.
-- Accessibility pass (TalkBack, contrast, scaling), release build/R8, performance check.
-- Final README, privacy, content sources, third-party notices, release checklist (incl. qualified content review).
-- **Exit:** full offline flow on emulator; backup round-trip; release APK builds; docs complete; known issues listed; commit.
+**Status: implemented 2026-11-21; device/DHU/accessibility runs remain.**
+- Statistics screen: 30-day review/minute/score totals, streak, learning/mastered
+  counts, recent days, and per-book progress from `daily_stats` and progress.
+- Backup: versioned JSON of books, azkar, progress, review logs, and daily stats
+  (no audio bytes) with merge or replace import, confirmation, and validation;
+  `BackupCodec` has round-trip/version tests.
+- Onboarding gate on first launch; settings are read before routing so returning
+  users do not see it.
+- R8/shrinking enabled for release with a JNI keep rule for the whisper bridge;
+  `:app:assembleRelease` succeeds.
+- [`docs/PRIVACY.md`](docs/PRIVACY.md) and
+  [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) added; README updated.
+- **Open:** no TalkBack/font-scale run yet; backup round-trip and the full offline
+  flow still need a device/emulator run; release is unsigned; DHU verification
+  from M8 carries over.
 
 ---
 

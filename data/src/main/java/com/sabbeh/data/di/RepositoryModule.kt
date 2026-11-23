@@ -2,12 +2,14 @@ package com.sabbeh.data.di
 
 import com.sabbeh.data.content.BundledContentSeederImpl
 import com.sabbeh.data.importer.ImportRepositoryImpl
+import com.sabbeh.data.repository.BackupRepositoryImpl
 import com.sabbeh.data.repository.BookRepositoryImpl
 import com.sabbeh.data.repository.ProgressRepositoryImpl
 import com.sabbeh.data.repository.ReviewRepositoryImpl
 import com.sabbeh.data.repository.ZekrRepositoryImpl
 import com.sabbeh.domain.content.BundledContentSeeder
 import com.sabbeh.domain.importer.ImportRepository
+import com.sabbeh.domain.repository.BackupRepository
 import com.sabbeh.domain.repository.BookRepository
 import com.sabbeh.domain.repository.ProgressRepository
 import com.sabbeh.domain.repository.ReviewRepository
@@ -40,6 +42,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindImportRepository(repository: ImportRepositoryImpl): ImportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBackupRepository(repository: BackupRepositoryImpl): BackupRepository
 
     @Binds
     @Singleton

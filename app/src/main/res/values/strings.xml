@@ -299,4 +299,38 @@
     <string name="notification_title">حان وقت مراجعة الأذكار</string>
     <string name="notification_body">افتح صبّح لمراجعة ما حان موعده.</string>
     <string name="auto_library_title">صبّح</string>
+
+    <string name="stats_hint">ملخص آخر ٣٠ يومًا من المراجعة.</string>
+    <string name="stats_reviews">مراجعات</string>
+    <string name="stats_minutes">دقائق</string>
+    <string name="stats_average">متوسط النتيجة</string>
+    <string name="stats_streak">التتابع: %1$d</string>
+    <string name="stats_mastered">متقن: %1$d</string>
+    <string name="stats_learning">قيد التعلم: %1$d</string>
+    <string name="stats_recent_days">الأيام الأخيرة</string>
+    <string name="stats_empty">لا توجد مراجعات مسجلة بعد.</string>
+    <string name="stats_books">تقدم الكتب</string>
+    <string name="stats_no_books">لا توجد كتب فيها أذكار.</string>
+    <string name="stats_day_counts">جديد %1$d · مراجعة %2$d</string>
+    <string name="stats_book_counts">%1$d / %2$d متقن</string>
+
+    <string name="settings_backup">النسخ الاحتياطي</string>
+    <string name="settings_backup_hint">صدّر الكتب والتقدم وسجل المراجعة كملف JSON، أو استعده. لا يشمل الملف تسجيلات الصوت.</string>
+    <string name="settings_backup_export">تصدير نسخة</string>
+    <string name="settings_backup_import">استيراد نسخة</string>
+    <string name="settings_backup_working">جارٍ العمل…</string>
+    <string name="settings_backup_exported">تم تصدير النسخة.</string>
+    <string name="settings_backup_imported">تم استيراد %1$d عنصرًا.</string>
+    <string name="settings_backup_failed">تعذر إكمال العملية. تحقق من الملف وحاول مجددًا.</string>
+    <string name="settings_backup_confirm_title">استبدال البيانات؟</string>
+    <string name="settings_backup_confirm_body">سيستبدل الاستيراد الكتب والتقدم وسجل المراجعة الحالي. أعد ربط تسجيلات الصوت بعد الاستيراد.</string>
+    <string name="settings_backup_merge">دمج</string>
+    <string name="settings_backup_replace">استبدال</string>
+    <string name="settings_backup_cancel">إلغاء</string>
+
+    <string name="onboarding_body">مراجعة الأذكار بجدولة متباعدة، مع الاستماع والتسجيل وتتبع التقدم.</string>
+    <string name="onboarding_point_review">تُجدول المراجعات تلقائيًا حسب حفظك لها.</string>
+    <string name="onboarding_point_audio">أرفق تسجيلًا صوتيًا لأي ذكر، أو استخدم محرك التعرف المحلي للتصحيح.</string>
+    <string name="onboarding_point_privacy">كل شيء يعمل على جهازك؛ لا يُرسل نص أو صوت إلى خادم.</string>
+    <string name="onboarding_start">ابدأ</string>
 </resources>

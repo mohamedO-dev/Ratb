@@ -3,6 +3,7 @@ package com.sabbeh.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import com.sabbeh.data.local.entity.ReviewLogEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -27,4 +28,13 @@ interface ReviewLogDao {
 
     @Insert
     suspend fun insertAll(logs: List<ReviewLogEntity>)
+
+    @Query("SELECT * FROM review_logs ORDER BY reviewedAt")
+    suspend fun getAll(): List<ReviewLogEntity>
+
+    @Upsert
+    suspend fun upsertAll(logs: List<ReviewLogEntity>)
+
+    @Query("DELETE FROM review_logs")
+    suspend fun deleteAll()
 }

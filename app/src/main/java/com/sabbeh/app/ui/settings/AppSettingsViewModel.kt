@@ -16,10 +16,11 @@ class AppSettingsViewModel
 @Inject
 constructor(private val settingsRepository: SettingsRepository) :
     ViewModel() {
-    val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(
+    /** Null until the persisted settings have been read, so first launch can route to onboarding. */
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AppSettings.Default
+        initialValue = null
     )
 
     fun update(transform: (AppSettings) -> AppSettings) {

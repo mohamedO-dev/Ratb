@@ -14,6 +14,12 @@ interface DailyStatsDao {
     @Query("SELECT * FROM daily_stats WHERE studyDate = :studyDate")
     suspend fun getByDate(studyDate: Long): DailyStatsEntity?
 
+    @Query("SELECT * FROM daily_stats ORDER BY studyDate")
+    suspend fun getAll(): List<DailyStatsEntity>
+
+    @Query("DELETE FROM daily_stats")
+    suspend fun deleteAll()
+
     @Upsert
     suspend fun upsert(stats: DailyStatsEntity)
 

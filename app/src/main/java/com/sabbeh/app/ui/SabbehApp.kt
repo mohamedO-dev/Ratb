@@ -38,11 +38,12 @@ import com.sabbeh.app.ui.importer.ImportScreen
 import com.sabbeh.app.ui.library.LibraryScreen
 import com.sabbeh.app.ui.navigation.SabbehDestination
 import com.sabbeh.app.ui.navigation.SabbehRoutes
+import com.sabbeh.app.ui.onboarding.OnboardingScreen
 import com.sabbeh.app.ui.reader.ReaderScreen
 import com.sabbeh.app.ui.recite.ReciteScreen
-import com.sabbeh.app.ui.screens.PlaceholderScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
 import com.sabbeh.app.ui.session.SessionScreen
+import com.sabbeh.app.ui.stats.StatsScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
 import com.sabbeh.app.ui.today.TodayScreen
 import com.sabbeh.app.ui.zekr.ZekrEditorScreen
@@ -57,22 +58,26 @@ fun SabbehApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isOnboarding = currentRoute == ONBOARDING_ROUTE
     val isNested = currentRoute != null &&
-        currentRoute !in SabbehDestination.entries.map { it.route }
+        currentRoute !in SabbehDestination.entries.map { it.route } &&
+        !isOnboarding
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            SabbehTopBar(
-                onBack = if (isNested) {
-                    { navController.popBackStack() }
-                } else {
-                    null
-                }
-            )
+            if (!isOnboarding) {
+                SabbehTopBar(
+                    onBack = if (isNested) {
+                        { navController.popBackStack() }
+                    } else {
+                        null
+                    }
+                )
+            }
         },
         bottomBar = {
-            if (!isNested) {
+            if (!isNested && !isOnboarding) {
                 SabbehBottomBar(
                     currentRoute = currentRoute,
                     onNavigate = { destination ->
@@ -92,6 +97,11 @@ fun SabbehApp(
             navController = navController,
             settings = settings,
             onUpdateSettings = onUpdateSettings,
+            startDestination = if (settings.onboardingCompleted) {
+                SabbehDestination.TODAY.route
+            } else {
+                ONBOARDING_ROUTE
+            },
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -155,13 +165,24 @@ private fun SabbehNavHost(
     navController: NavHostController,
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    startDestination: String,
     modifier: Modifier = Modifier
 ) {
     NavHost(
         navController = navController,
-        startDestination = SabbehDestination.TODAY.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
+        composable(ONBOARDING_ROUTE) {
+            OnboardingScreen(
+                onStart = {
+                    onUpdateSettings { it.copy(onboardingCompleted = true) }
+                    navController.navigate(SabbehDestination.TODAY.route) {
+                        popUpTo(ONBOARDING_ROUTE) { inclusive = true }
+                    }
+                }
+            )
+        }
         composable(SabbehDestination.TODAY.route) {
             TodayScreen(
                 onStartSession = { navController.navigate(SabbehRoutes.SESSION) }
@@ -187,12 +208,7 @@ private fun SabbehNavHost(
             )
         }
         composable(SabbehDestination.STATS.route) {
-            PlaceholderScreen(
-                title = stringResource(R.string.stats_title),
-                description = stringResource(R.string.stats_placeholder),
-                icon = SabbehDestination.STATS.icon,
-                testTag = "stats_screen"
-            )
+            StatsScreen()
         }
         composable(SabbehDestination.SETTINGS.route) {
             SettingsScreen(
@@ -287,13 +303,15 @@ private fun SabbehNavHost(
     }
 }
 
+private const val ONBOARDING_ROUTE = "onboarding"
+
 @Suppress("UnusedPrivateMember")
 @Preview(showBackground = true)
 @Composable
 private fun SabbehAppPreview() {
     SabbehTheme {
         SabbehApp(
-            settings = AppSettings.Default,
+            settings = AppSettings.Default.copy(onboardingCompleted = true),
             onUpdateSettings = {}
         )
     }

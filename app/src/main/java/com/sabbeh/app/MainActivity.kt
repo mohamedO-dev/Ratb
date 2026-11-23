@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -37,7 +39,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val settingsViewModel: AppSettingsViewModel = hiltViewModel()
-            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val loadedSettings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val settings = loadedSettings
+            if (settings == null) {
+                SabbehTheme(darkTheme = isSystemInDarkTheme()) {
+                    Surface(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {}
+                }
+                return@setContent
+            }
             val context = LocalContext.current
             LaunchedEffect(settings.notificationsEnabled, settings.reminderHour) {
                 ReminderScheduler.sync(

@@ -12,6 +12,12 @@ interface BookDao {
     @Query("SELECT * FROM books ORDER BY sortOrder, createdAt")
     fun observeAll(): Flow<List<BookEntity>>
 
+    @Query("SELECT * FROM books ORDER BY sortOrder, createdAt")
+    suspend fun getAll(): List<BookEntity>
+
+    @Query("DELETE FROM books")
+    suspend fun deleteAll()
+
     @Query(
         """
         SELECT books.*, COUNT(azkar.id) AS zekrCount

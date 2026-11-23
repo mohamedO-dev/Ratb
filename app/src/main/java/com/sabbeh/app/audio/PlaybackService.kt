@@ -11,6 +11,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -123,7 +124,7 @@ class PlaybackService : MediaLibraryService() {
             mediaItemId: String
         ): ListenableFuture<LibraryResult<MediaItem>> = load {
             val node = library().node(mediaItemId)
-                ?: return@load LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                ?: return@load LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
             LibraryResult.ofItem(toMediaItem(node), null)
         }
 
@@ -221,7 +222,7 @@ class PlaybackService : MediaLibraryService() {
         val future = SettableFuture.create<LibraryResult<T>>()
         serviceScope.launch {
             val result: LibraryResult<T> = runCatching { block() }
-                .getOrElse { errorResult(LibraryResult.RESULT_ERROR_UNKNOWN) }
+                .getOrElse { errorResult(SessionError.ERROR_UNKNOWN) }
             future.set(result)
         }
         return future

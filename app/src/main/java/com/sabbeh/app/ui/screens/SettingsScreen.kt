@@ -20,15 +20,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,9 +43,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.AppLocale
 import com.sabbeh.app.R
 import com.sabbeh.app.ui.asr.AsrSettingsCard
+import com.sabbeh.app.ui.settings.BackupStatus
+import com.sabbeh.app.ui.settings.BackupViewModel
 import com.sabbeh.core.model.AppSettings
 import com.sabbeh.core.model.HideLevel
 import com.sabbeh.core.model.ThemeMode
@@ -75,6 +86,109 @@ fun SettingsScreen(
             settings = settings,
             onUpdateSettings = onUpdateSettings,
             onOpenTest = onOpenAsrTest
+        )
+        BackupCard()
+    }
+}
+
+@Composable
+private fun BackupCard(viewModel: BackupViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var pendingUri by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let(viewModel::export) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> pendingUri = uri }
+
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_backup),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = stringResource(R.string.settings_backup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { exportLauncher.launch("sabbeh-backup.json") },
+                    enabled = !state.isWorking
+                ) {
+                    Text(stringResource(R.string.settings_backup_export))
+                }
+                OutlinedButton(
+                    onClick = { importLauncher.launch(arrayOf("application/json")) },
+                    enabled = !state.isWorking
+                ) {
+                    Text(stringResource(R.string.settings_backup_import))
+                }
+            }
+            when {
+                state.isWorking -> Text(
+                    text = stringResource(R.string.settings_backup_working),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                state.status == BackupStatus.EXPORTED -> Text(
+                    text = stringResource(R.string.settings_backup_exported),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                state.status == BackupStatus.IMPORTED -> Text(
+                    text = stringResource(
+                        R.string.settings_backup_imported,
+                        state.importedItems
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                state.status == BackupStatus.FAILED -> Text(
+                    text = stringResource(R.string.settings_backup_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+
+    pendingUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = {
+                pendingUri = null
+                viewModel.clearStatus()
+            },
+            title = { Text(stringResource(R.string.settings_backup_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_backup_confirm_body)) },
+            confirmButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            pendingUri = null
+                            viewModel.import(uri, replaceExisting = false)
+                        }
+                    ) {
+                        Text(stringResource(R.string.settings_backup_merge))
+                    }
+                    TextButton(
+                        onClick = {
+                            pendingUri = null
+                            viewModel.import(uri, replaceExisting = true)
+                        }
+                    ) {
+                        Text(stringResource(R.string.settings_backup_replace))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUri = null }) {
+                    Text(stringResource(R.string.settings_backup_cancel))
+                }
+            }
         )
     }
 }
