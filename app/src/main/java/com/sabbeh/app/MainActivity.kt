@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            SabbehTheme(darkTheme = darkTheme) {
+            SabbehTheme(darkTheme = darkTheme, fontScale = settings.uiFontScale) {
                 SabbehApp(
                     settings = settings,
                     onUpdateSettings = settingsViewModel::update

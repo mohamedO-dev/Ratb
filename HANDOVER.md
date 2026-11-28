@@ -1,112 +1,155 @@
-# Handover — Sabbeh after M9
+# Handover — Sabbeh after M9 and the Nawah ONNX engine
 
-**Date:** 2026-11-23
+> **2026-11-27 update:** Whisper was removed from the app (engine, native build,
+> catalog entries, and UI). Nawah-ASR-60M is the shipped default; Vosk and the
+> system recognizer remain selectable. The historical Whisper notes below are
+> kept for context only.
+
+**Date:** 2026-11-25 (Whisper removal 2026-11-27)
 **Branch:** `main`
-**Last committed milestone:** M8 (`482343b`, Android Auto media app); M9
-(statistics, backup/restore, onboarding, R8, privacy/release docs) is complete
-in the working tree and committed in this session.
+**Last committed milestone:** M9 (`9038fbd`, tests for statistics, backup/restore,
+and onboarding). The Nawah-ASR ONNX engine plus the navigation/recite/Azkar/
+Tasbih changes below are in the working tree and are **not committed yet**.
+
+## Latest changes (2026-11-25)
+
+- **Bundled book.** The full Hisn al-Muslim text (132 chapters, 309 azkar) is in
+  `data/src/main/assets/content/`, generated from the MIT `asellam/HisnElMuslim`
+  dataset by `tools/build_hisn_bundle.py`, and seeded at startup as a read-only
+  book. `rn0x/Adhkar-json` was considered but has no license. Provenance and
+  checksums are in `docs/CONTENT_MANIFEST.md`; the text is still unreviewed and
+  the release content gate is unresolved.
+- **Azkar.** Home is now a grouped two-column category grid (icon, title, count)
+  with thematic headings for morning/evening, sleep/waking, prayer, food, travel,
+  illness, protection, daily life, and nature. A category opens
+  `AzkarCategoryScreen`, which shows each zekr in full with its repeat count and
+  hadith reference; tapping a card counts repetitions with a short vibration and
+  a completion vibration.
+- **Azkar voice mode.** `AzkarCategoryScreen` has a fixed bottom-center mic
+  toggle. It listens continuously and verifies the first zekr with remaining
+  repetitions, accumulating recognised words across pauses; a pass counts the
+  repetition (haptics) and advances. Like the tasbih counter, a repetition is
+  counted from the live partial decode, one per utterance, so the card can
+  complete before the silence endpoint; the final transcript is used only when
+  no partial counted it. Counters live in the ViewModel and
+  `SavedStateHandle`, shared by manual taps and voice; transcripts stay in
+  memory only.
+- **Tasbih.** Replaces the Stats tab. Large tap circle, dhikr chips, targets
+  33/99/100/1000/free, reset, persisted count/total/target/phrase in private
+  shared preferences, and vibration per tap (`VIBRATE` permission added). It
+  also has the shared fixed bottom-center mic: every final transcript is matched
+  against the Arabic dhikr list, the best phrase is selected automatically, and a
+  passing match counts one repetition with the same haptics as a tap.
+- **Stats UI removed** (`ui/stats`, destination, strings, nav-test tag); daily
+  stats and review data still feed backup and the database.
 
 ## Where the project is
 
-Milestones M1–M9 are implemented. The app builds in debug and R8-minified
-release, and the JVM test, lint, detekt, and ktlint gates are green. On
-2026-11-23 the M9 flows were exercised on the `Medium_Phone_API_36.1` AVD
-(API 36); no physical device was connected and the DHU is not installed.
+Milestones M1–M9 are implemented. The optional Nawah-ASR-60M on-device engine
+from the previous handover is now integrated and measured:
 
-### M9 deliverables
+- `AsrEngine.NAWAH` is the default in Settings alongside Vosk and the system
+  recognizer. Whisper was removed on 2026-11-27.
+- The published ONNX export (encoder.int8, decoder, joiner) is downloaded as a
+  five-file bundle with per-file SHA-256 and a staged install. The 344 KB Kaldi
+  fbank graph is bundled in the APK because the export has none.
+- Greedy TDT decode, 16 kHz-only contract, idle unload, and partial decodes
+  every ~300 ms over the last 5 s while speech is active. A 1.5 s silence
+  endpoint, partial-as-final reuse, and 20 s chunking keep short dhikr snappy.
 
-- **Statistics** — `StatsViewModel`/`StatsScreen` show 30-day review, minute, and
-  average-score totals, the current streak, learning/mastered counts, recent
-  days, and per-book mastery.
-- **Backup/restore** — `BackupCodec` (versioned JSON) plus
-  `BackupRepositoryImpl`; books, azkar, progress, review logs, and daily stats
-  are exported. Import validates references and duplicates, then merges or
-  replaces transactionally. Audio bytes are never included.
-- **Onboarding** — first launch routes to `OnboardingScreen`; settings are read
-  before the NavHost is composed, so returning users do not see a flash. The
-  gate is persisted in `AppSettings.onboardingCompleted`.
-- **Release** — R8/shrinking enabled with a JNI keep rule for
-  `com.sabbeh.data.asr.whisper.WhisperNative`; the release APK builds.
-- **Docs** — `docs/PRIVACY.md`, `docs/RELEASE_CHECKLIST.md`, README/PLAN
-  updated.
-
-### Known gaps in M9
-
-- "Merge" upserts whole daily-stat rows; it does not add counts to existing rows.
-- The streak is computed inside the 30-day stats window, so it is capped at 30
-  in the UI.
-- No TalkBack, 200% font-scale, rotation, or airplane-mode pass has been run.
-- Release signing is not configured; `:app:assembleRelease` produces an unsigned
-  APK. `versionCode`/`versionName` are still `1`/`0.1.0`.
-
-## Verification run in this session
+### Verification run in this session
 
 ```bash
 export JAVA_HOME=/opt/android-studio/jbr
-export PATH="$JAVA_HOME/bin:$PATH"
+export PATH="$JAVA_HOME/bin:$PATH"    ./gradlew test ktlintCheck detekt lintDebug :app:assembleDebug :app:assembleRelease
+# pass; 246 JVM tests, 0 failures
 
-./gradlew test ktlintCheck detekt lintDebug :app:assembleDebug   # pass
-./gradlew :app:assembleRelease                                   # pass (unsigned)
-./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest  # pass
+./gradlew :data:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.sabbeh.data.asr.nawah.NawahOnnxDeviceTest
+# pass on Medium_Phone_API_36.1 (API 36, x86_64)
 ```
 
-Emulator (API 36.1) results:
+Nawah measurements (same twelve clips as `docs/ASR_EVALUATION.md`):
 
-- All 10 `:data` instrumentation tests pass, including Room migration and import.
-- Both `:app` tests pass; the ASR benchmark is skipped unless its model and
-  samples are provisioned.
-- `SabbehNavigationTest` was fixed for the new onboarding gate: it now waits for
-  settings to load, taps **Get started** when onboarding appears, and then walks
-  Today → Library → Stats → Settings → Today.
-- Manual: clearing app data shows onboarding; **Get started** reaches Today and
-  onboarding does not reappear after force-stop/restart. Statistics renders the
-  30-day empty state and the debug book's 0/3 progress.
-- Manual backup round-trip: exported `sabbeh-backup.json` (3.67 kB, format
-  version 1) through the SAF picker; imported it once with **Merge** and once
-  with **Replace**. Both reported 4 items, and Stats still showed one book with
-  three azkar (no duplicates, cascade delete survived replace).
-- Release smoke: the R8 APK was signed with the local debug key only for testing,
-  installed, and launched on a cleared data set; onboarding appeared and the
-  crash buffer stayed empty. The real release still needs its own signing config.
+| Run | WER | CER | Mean decode | p95 | RTF |
+|---|---|---|---|---|---|
+| Desktop ONNX, 2 threads | 8.3% | 2.7% | 69 ms | 83 ms | 0.01 |
+| API 36 x86_64 emulator, 3 threads | 8.3% | 2.7% | 164 ms | 199 ms | 0.03 |
 
-Not run: physical Mi 9T, DHU, TalkBack, 200% font scale, rotation, airplane
-mode, reminder delivery, or the whisper/recite hardware check.
+Both acceptance targets from the previous handover are met: WER equal to the
+PyTorch desktop result and RTF far below 0.5. The checksums in
+`AsrModelCatalog` were verified against the Hugging Face API, and both APK
+variants (debug and R8 release) package `assets/nawah/fbank.onnx` and the
+`libonnxruntime*.so` files.
+
+Artefacts: `docs/asr-bench-results/nawah-onnx.{json,md}`,
+`docs/asr-bench-results/nawah-android.{json,md}`, desktop runner
+`tools/asr-bench/run_nawah_onnx.py`, device check `NawahOnnxDeviceTest`.
+
+### UI changes in this session
+
+- Removed the **اليوم / Today** tab and the review-session screen, route, view
+  models, strings, and navigation test references. The scheduler, planner, and
+  progress/review writes stay in the data layer so review can be re-added.
+- Added **الأذكار / Azkar** as the start destination: all zekr grouped by their
+  `category` field, with a fixed order for morning/evening/sleep/waking/prayer/
+  ablution/food/travel/illness, other categories alphabetical, uncategorized
+  last, and hamza/tashkeel-insensitive grouping. Tapping opens the reader.
+- Recite mode colors the zekr text itself (green correct, amber near with
+  underline, red missed/wrong) and no longer renders the live or final
+  transcript box.
+- Whisper was fully removed on 2026-11-27. Its JNI/CMake build, vendored
+  `whisper.cpp`, catalog entries, settings enum value, strings, and tests are
+  gone; stored Whisper preferences migrate to Nawah and old model files are
+  deleted on startup.
+
+### Known gaps
+
+- Nawah accuracy is measured on twelve short ayahs, not azkar vocabulary.
+- The emulator is x86_64. `arm64-v8a` runs are unmeasured and the physical Mi 9T
+  still rejects installs with MIUI `INSTALL_FAILED_USER_RESTRICTED`.
+- The Nawah model card declares no license; it is downloaded on demand and never
+  bundled, but redistribution is a release-gate question (see
+  `docs/THIRD_PARTY.md`).
+- Partial transcripts re-decode the last 5 s; the encoder is not incremental.
+  Optional `.ort`/quantized graphs are supported by the loader but no converted
+  artifact is shipped or measured yet.
+- M9 gaps are unchanged: "merge" upserts whole daily-stat rows, the streak is
+  capped at the 30-day window, no TalkBack/font-scale/rotation/airplane pass,
+  release signing is absent, and `versionCode`/`versionName` are still `1`/`0.1.0`.
+- `app-release-unsigned.apk` grows to ~230 MB because ONNX Runtime ships four
+  ABIs; a Play App Bundle would split them. Not addressed here.
 
 ## Remaining work (in priority order)
 
-1. **Remaining validation**: whisper/recite stop behavior and model download on
-   the emulator, reminder delivery, font scale 200%, TalkBack, rotation,
-   airplane mode, plus the physical Mi 9T check (MIUI still blocks installs
-   while locked). The M9 onboarding/stats/backup paths already passed on the
-   API 36.1 emulator.
-2. **Release readiness**: choose a signing setup outside the repo, bump
-   `versionCode`/`versionName`, confirm `com.sabbeh.app`, run
-   `docs/RELEASE_CHECKLIST.md` end to end.
-3. **Android Auto (M8) DHU run** — the SDK extra is still not installed, so the
-   browse/play/voice-search test is pending.
-4. **Content gate** — bundled حصن المسلم text still needs a documented source,
+1. **Commit the Nawah engine** as its own change (engine, catalog, bundle
+   install, strings, tests, benchmark tooling, docs).
+2. **ASR validation.** Nawah is now the default (71.8 MB, 8.3% WER, RTF 0.03 on
+   x86_64). It still needs a wider azkar accuracy run and an arm64 latency
+   measurement. Candidate models to evaluate next: the Apache-2.0
+   Nawah-ASR-118M-v5 (speech-LLM, needs ONNX + quantization) and
+   lemura-arabic-asr-lite (NeMo FastConformer-CTC, cc-by-4.0, needs an ONNX
+   export).
+3. **Remaining M6–M9 validation** on a device: recognition/recite stop behavior,
+   reminder delivery, TalkBack, 200% font scale, rotation, airplane mode, and the
+   physical Mi 9T check.
+4. **Release readiness**: signing outside the repo, `versionCode`/`versionName`,
+   confirm `com.sabbeh.app`, run `docs/RELEASE_CHECKLIST.md`, license review for
+   Nawah.
+5. **Android Auto (M8) DHU run** — the SDK extra is still not installed.
+6. **Content gate** — bundled حصن المسلم text still needs documented source,
    checksum, and qualified review; release builds intentionally contain no azkar.
-5. **Optional Nawah-ASR-60M on-device engine** (from the previous handover).
-   Desktop accuracy is 8.3% WER / 2.7% CER at RTF 0.017 on 12 clips. The
-   checkpoint at `~/Documents/code/voice_project/Nawah-ASR-60M-Max-Arabic`
-   (`nawah_asr_60m_max_arabic.pt`, SHA-256
-   `0a2a98beb49973845cf86a1dbad0f2170a3ac77c707d4a4a45beedc818483bbb`) must be
-   exported encoder/decoder/joiner → ONNX, decoded with NeMo-TDT greedy rules
-   through `onnxruntime-android`, and fed 128-mel kaldi fbank features. Keep
-   whisper small as the fallback; stream partials every ~400 ms; never log
-   transcripts. Acceptance: WER within ~2 points of desktop and RTF < 0.5 on the
-   API 36 emulator.
-6. **GitHub** — no remote is configured and `gh` is not installed. Add the
-   remote and push when available; `freebuff-chat-*.md` is already gitignored.
+7. **GitHub** — no remote is configured and `gh` is not installed.
 
 ## Copy-paste prompt for the next session
 
 > Continue the Sabbeh Android app (`~/Documents/code/azkar_app`). M1–M9 are
-> implemented and committed; all JVM tests, ktlint, detekt, lint, debug, and
-> unsigned release builds pass as of 2026-11-23. Next: validate M6–M9 on a
-> device/emulator (recite + stop, backup round-trip, onboarding persistence,
-> reminder, TalkBack, 200% font, airplane mode) and run
-> `docs/RELEASE_CHECKLIST.md`. Then configure release signing and bump the
-> version, run the Android Auto DHU check if the SDK extra can be installed, and
-> only after that consider the optional Nawah-ASR ONNX engine described in
-> `HANDOVER.md`. Do not log transcripts. Report what could not be run.
+> committed; the Nawah-ASR ONNX engine is finished in the working tree
+> (`AsrEngine.NAWAH`, bundle downloads, greedy TDT, tests, benchmark results in
+> `docs/asr-bench-results/nawah-*`, tests/ktlint/detekt/lint/debug/release all
+> green, 8.3% WER / 0.03 RTF on x86_64). Whisper has since been fully removed
+> and Nawah is the default; validate Nawah on a wider azkar set and on arm64,
+> then continue the remaining device validation
+> (`docs/RELEASE_CHECKLIST.md`, TalkBack, 200% font, rotation, airplane mode,
+> reminder delivery, Android Auto DHU). Never log transcripts. Report what could
+> not be run.

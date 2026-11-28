@@ -42,6 +42,17 @@ android {
         compose = true
     }
 
+    // One APK per CPU architecture, so a shared APK carries only the native
+    // libraries the receiving phone can use instead of all four sets.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     bundle {
         language {
             enableSplit = false

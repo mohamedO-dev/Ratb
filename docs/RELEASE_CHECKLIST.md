@@ -14,16 +14,20 @@
 
 ## Functional smoke test (device or emulator)
 
-- [ ] First launch shows onboarding; **Get started** opens Today and does not
+- [ ] First launch shows onboarding; **Get started** opens Azkar and does not
       reappear after restart.
 - [ ] Import a book, edit a zekr, attach audio, play with repeat.
-- [ ] Review session: manual grading and a recite check update the schedule;
-      Today reflects due items and the streak.
+- [ ] Azkar home shows the bundled حصن المسلم chapters; opening a category
+      lists its azkar; tapping a card counts and vibrates, and the count
+      completes at the repeat count.
+- [ ] Tasbih: tap counter vibrates on every tap, completes at the target,
+      survives an app restart, and resets without clearing the all-time total.
+- [ ] A recite check updates progress (the Stats screen no longer exists).
 - [ ] Statistics: 30-day counts and per-book progress match the data.
 - [ ] Backup: export, wipe app data, import → library, progress, and stats
       restored; audio URIs show the "re-link" behavior, not a crash.
 - [ ] Reminder at the configured hour; tapping opens the app.
-- [ ] Rotate, change font scale to 200%, and run TalkBack through Today, Library,
+- [ ] Rotate, change font scale to 200%, and run TalkBack through Azkar, Library,
       Settings, and the reader.
 
 ## Android Auto
@@ -37,7 +41,9 @@
 ## Content and policy
 
 - [ ] Bundled content has a documented source, checksum, and qualified review
-      (see `CONTENT_MANIFEST.md`); do not ship unreviewed حصن المسلم text.
+      (see `CONTENT_MANIFEST.md`); the current bundle is `unreviewed`, so either
+      pass the review gate or remove `data/src/main/assets/content/` from the
+      release build before publishing.
 - [ ] Third-party notices in `THIRD_PARTY.md` cover fonts, models, and libraries.
 - [ ] `PRIVACY.md` and the store privacy form agree: no analytics, no uploads,
       microphone used only for on-device recitation checks.

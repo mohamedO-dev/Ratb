@@ -1,7 +1,6 @@
 package com.sabbeh.app
 
 import android.app.Application
-import android.content.pm.ApplicationInfo
 import com.sabbeh.domain.content.BundledContentSeeder
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -20,13 +19,8 @@ class SabbehApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLocale.apply(this)
-        if (isDebuggable()) {
-            applicationScope.launch {
-                bundledContentSeeder.seedIfNeeded()
-            }
+        applicationScope.launch {
+            bundledContentSeeder.seedIfNeeded()
         }
     }
-
-    private fun isDebuggable(): Boolean =
-        applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 }

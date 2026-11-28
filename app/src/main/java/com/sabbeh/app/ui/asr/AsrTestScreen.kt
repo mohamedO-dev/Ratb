@@ -223,7 +223,7 @@ fun AsrTestScreen(modifier: Modifier = Modifier, viewModel: AsrTestViewModel = h
             }
         }
 
-        if (state.engine == AsrEngine.VOSK) {
+        if (state.engine != AsrEngine.SYSTEM) {
             Text(
                 text = stringResource(R.string.asr_test_model_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -299,7 +299,7 @@ private fun ErrorText(error: AsrError) {
 private fun engineName(engine: AsrEngine): String = stringResource(
     when (engine) {
         AsrEngine.VOSK -> R.string.asr_engine_vosk
+        AsrEngine.NAWAH -> R.string.asr_engine_nawah
         AsrEngine.SYSTEM -> R.string.asr_engine_system
-        AsrEngine.WHISPER -> R.string.asr_engine_whisper
     }
 )

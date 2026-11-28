@@ -12,9 +12,9 @@ import java.security.MessageDigest
  * Verifies a downloaded model and installs it atomically.
  *
  * Vosk archives are checked before extraction, unpacked into a temporary
- * sibling, and renamed into `<modelId>/model`. Whisper GGML files are checked
- * and renamed into `<modelId>/model.bin`. The manifest is written last, so an
- * interrupted install is never reported as installed.
+ * sibling, and renamed into `<modelId>/model`. Nawah bundles are verified per
+ * file, staged, and swapped into the same directory. The manifest is written
+ * last, so an interrupted install is never reported as installed.
  */
 class ModelInstaller(
     private val store: ModelStore,
@@ -30,6 +30,10 @@ class ModelInstaller(
 
     @Suppress("ReturnCount")
     fun install(download: File, model: AsrModelInfo): Result {
+        if (model.format == AsrModelFormat.NAWAH_ONNX_BUNDLE) {
+            return installBundle(model)
+        }
+
         val actualChecksum = checksum(download)
         if (!actualChecksum.equals(model.sha256, ignoreCase = true)) {
             download.delete()
@@ -45,8 +49,70 @@ class ModelInstaller(
 
         return when (model.format) {
             AsrModelFormat.VOSK_ZIP -> installArchive(download, model)
-            AsrModelFormat.WHISPER_GGML -> installSingleFile(download, model)
+            AsrModelFormat.NAWAH_ONNX_BUNDLE -> installBundle(model)
         }
+    }
+
+    /**
+     * Installs a multi-file bundle. Every pinned file is checked in place, then
+     * staged in `extract/` and swapped into `model/`, so a partially written
+     * bundle is never visible to the engine. Downloads are removed only after
+     * the manifest is written.
+     */
+    @Suppress("ReturnCount", "TooGenericExceptionCaught")
+    fun installBundle(model: AsrModelInfo): Result {
+        require(model.files.isNotEmpty()) { "Bundle model has no files" }
+
+        val modelRoot = store.modelDir(model.id)
+        val requiredSpace = model.installedBytes + INSTALL_SPACE_MARGIN_BYTES
+        if (freeSpaceProvider(modelRoot) < requiredSpace) {
+            return Result.Failure(AsrDownloadError.INSUFFICIENT_SPACE)
+        }
+
+        val invalid = model.files.firstOrNull { file ->
+            val downloaded = store.bundleDownloadFile(model.id, file.name)
+            !downloaded.isFile ||
+                downloaded.length() != file.bytes ||
+                !checksum(downloaded).equals(file.sha256, ignoreCase = true)
+        }
+        if (invalid != null) {
+            // Keep the other verified files so retrying only fetches this one.
+            store.bundleDownloadFile(model.id, invalid.name).delete()
+            store.bundleDownloadMetadataFile(model.id, invalid.name).delete()
+            return Result.Failure(AsrDownloadError.CHECKSUM_MISMATCH, invalid.name)
+        }
+
+        val tempDir = store.extractionTempDir(model.id)
+        val targetDir = store.extractedDir(model.id)
+        return try {
+            tempDir.deleteRecursively()
+            check(tempDir.mkdirs() || tempDir.isDirectory) { "Unable to stage the model bundle" }
+            model.files.forEach { file ->
+                store.bundleDownloadFile(model.id, file.name)
+                    .copyTo(File(tempDir, file.name), overwrite = true)
+            }
+
+            if (targetDir.exists() && !targetDir.deleteRecursively()) {
+                return Result.Failure(AsrDownloadError.IO, "Unable to replace the installed model")
+            }
+            check(tempDir.renameTo(targetDir)) { "Unable to move the model bundle into place" }
+
+            val installedBytes = ModelStore.directorySize(targetDir)
+            recordInstall(model, installedBytes)
+            clearBundleDownloads(model)
+            Result.Installed(installedBytes)
+        } catch (error: Exception) {
+            tempDir.deleteRecursively()
+            removeBrokenInstall(targetDir, model)
+            Result.Failure(AsrDownloadError.MODEL_CORRUPT, error.message)
+        }
+    }
+
+    private fun clearBundleDownloads(model: AsrModelInfo) {
+        val downloads = model.files.map { store.bundleDownloadFile(model.id, it.name) }
+        downloads.forEach { it.delete() }
+        model.files.forEach { store.bundleDownloadMetadataFile(model.id, it.name).delete() }
+        downloads.firstOrNull()?.parentFile?.delete()
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -72,29 +138,6 @@ class ModelInstaller(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private fun installSingleFile(download: File, model: AsrModelInfo): Result {
-        val target = store.installedModelFile(model.id)
-        return try {
-            target.parentFile?.mkdirs()
-            if (target.exists() && !target.delete()) {
-                return Result.Failure(AsrDownloadError.IO, "Unable to replace the installed model")
-            }
-            if (!download.renameTo(target)) {
-                download.copyTo(target, overwrite = true)
-                check(download.delete()) { "Unable to remove the downloaded model" }
-            }
-
-            val installedBytes = target.length()
-            recordInstall(model, installedBytes)
-            store.downloadMetadataFile(model.id).delete()
-            Result.Installed(installedBytes)
-        } catch (error: Exception) {
-            removeBrokenInstall(target, model, force = true)
-            Result.Failure(AsrDownloadError.MODEL_CORRUPT, error.message)
-        }
-    }
-
     private fun recordInstall(model: AsrModelInfo, installedBytes: Long) {
         store.writeManifest(
             model.id,
@@ -108,11 +151,8 @@ class ModelInstaller(
         )
     }
 
-    private fun removeBrokenInstall(target: File, model: AsrModelInfo, force: Boolean = false) {
-        if (force) {
-            target.deleteRecursively()
-            store.manifestFile(model.id).delete()
-        } else if (!target.exists()) {
+    private fun removeBrokenInstall(target: File, model: AsrModelInfo) {
+        if (!target.exists()) {
             // The old install was replaced but the new one never landed.
             store.manifestFile(model.id).delete()
         }

@@ -108,9 +108,9 @@ fun AsrSettingsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (settings.asrEngine == AsrEngine.WHISPER) {
+                if (settings.asrEngine == AsrEngine.NAWAH) {
                     Text(
-                        text = stringResource(R.string.asr_whisper_hint),
+                        text = stringResource(R.string.asr_nawah_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -347,8 +347,8 @@ private fun ModelRow(
 private fun engineLabel(engine: AsrEngine): String = stringResource(
     when (engine) {
         AsrEngine.VOSK -> R.string.asr_engine_vosk
+        AsrEngine.NAWAH -> R.string.asr_engine_nawah
         AsrEngine.SYSTEM -> R.string.asr_engine_system
-        AsrEngine.WHISPER -> R.string.asr_engine_whisper
     }
 )
 
@@ -366,4 +366,8 @@ private fun downloadErrorText(error: AsrDownloadError): String = stringResource(
     }
 )
 
-private val SELECTABLE_ENGINES = listOf(AsrEngine.WHISPER, AsrEngine.VOSK, AsrEngine.SYSTEM)
+private val SELECTABLE_ENGINES = listOf(
+    AsrEngine.NAWAH,
+    AsrEngine.VOSK,
+    AsrEngine.SYSTEM
+)

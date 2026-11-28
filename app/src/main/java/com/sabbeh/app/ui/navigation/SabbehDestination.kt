@@ -3,9 +3,9 @@ package com.sabbeh.app.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sabbeh.app.R
 
@@ -15,11 +15,11 @@ enum class SabbehDestination(
     @param:StringRes val contentDescriptionRes: Int,
     val icon: ImageVector
 ) {
-    TODAY(
-        route = "today",
-        labelRes = R.string.nav_today,
-        contentDescriptionRes = R.string.cd_today,
-        icon = Icons.Outlined.WbSunny
+    AZKAR(
+        route = "azkar",
+        labelRes = R.string.nav_azkar,
+        contentDescriptionRes = R.string.cd_azkar,
+        icon = Icons.Outlined.Mosque
     ),
     LIBRARY(
         route = "library",
@@ -27,11 +27,11 @@ enum class SabbehDestination(
         contentDescriptionRes = R.string.cd_library,
         icon = Icons.AutoMirrored.Outlined.MenuBook
     ),
-    STATS(
-        route = "stats",
-        labelRes = R.string.nav_stats,
-        contentDescriptionRes = R.string.cd_stats,
-        icon = Icons.Outlined.BarChart
+    TASBIH(
+        route = "tasbih",
+        labelRes = R.string.nav_tasbih,
+        contentDescriptionRes = R.string.cd_tasbih,
+        icon = Icons.Outlined.TouchApp
     ),
     SETTINGS(
         route = "settings",

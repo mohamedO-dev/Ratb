@@ -73,6 +73,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.R
 import com.sabbeh.app.audio.PlaybackError
+import com.sabbeh.app.ui.common.ZekrFontSizePicker
 import com.sabbeh.core.arabic.ArabicConcealment
 import com.sabbeh.core.arabic.ArabicTextFormatter
 import com.sabbeh.core.model.AppSettings
@@ -565,32 +566,10 @@ private fun ReaderSettingsSheet(
                 text = stringResource(R.string.reader_font_size),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = { onFontSizeChange(settings.zekrFontSizeSp - FONT_STEP) },
-                    enabled = settings.zekrFontSizeSp > AppSettings.MIN_FONT_SIZE_SP
-                ) {
-                    Icon(
-                        Icons.Outlined.Remove,
-                        contentDescription = stringResource(R.string.cd_decrease_font)
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.reader_font_size_value, settings.zekrFontSizeSp),
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                IconButton(
-                    onClick = { onFontSizeChange(settings.zekrFontSizeSp + FONT_STEP) },
-                    enabled = settings.zekrFontSizeSp < AppSettings.MAX_FONT_SIZE_SP
-                ) {
-                    Icon(
-                        Icons.Outlined.Add,
-                        contentDescription = stringResource(R.string.cd_increase_font)
-                    )
-                }
-            }
+            ZekrFontSizePicker(
+                fontSizeSp = settings.zekrFontSizeSp,
+                onFontSizeChange = onFontSizeChange
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -675,6 +654,5 @@ private fun themeLabel(mode: ThemeMode): Int = when (mode) {
 private fun speedLabel(speed: Float): String = "$speed×"
 
 private const val LINE_HEIGHT_MULTIPLIER = 1.7f
-private const val FONT_STEP = 2
 private const val MAX_REPEAT = 1_000
 private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.AppLocale
 import com.sabbeh.app.R
 import com.sabbeh.app.ui.asr.AsrSettingsCard
+import com.sabbeh.app.ui.common.ZekrFontSizePicker
 import com.sabbeh.app.ui.settings.BackupStatus
 import com.sabbeh.app.ui.settings.BackupViewModel
 import com.sabbeh.core.model.AppSettings
@@ -438,48 +439,12 @@ private fun ReaderDefaultsCard(
                 text = stringResource(R.string.reader_font_size),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        onUpdateSettings {
-                            it.copy(
-                                zekrFontSizeSp = (it.zekrFontSizeSp - SETTINGS_FONT_STEP)
-                                    .coerceAtLeast(AppSettings.MIN_FONT_SIZE_SP)
-                            )
-                        }
-                    },
-                    enabled = settings.zekrFontSizeSp > AppSettings.MIN_FONT_SIZE_SP
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Remove,
-                        contentDescription = stringResource(R.string.cd_decrease_font)
-                    )
+            ZekrFontSizePicker(
+                fontSizeSp = settings.zekrFontSizeSp,
+                onFontSizeChange = { size ->
+                    onUpdateSettings { it.copy(zekrFontSizeSp = size) }
                 }
-                Text(
-                    text = stringResource(R.string.reader_font_size_value, settings.zekrFontSizeSp),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                IconButton(
-                    onClick = {
-                        onUpdateSettings {
-                            it.copy(
-                                zekrFontSizeSp = (it.zekrFontSizeSp + SETTINGS_FONT_STEP)
-                                    .coerceAtMost(AppSettings.MAX_FONT_SIZE_SP)
-                            )
-                        }
-                    },
-                    enabled = settings.zekrFontSizeSp < AppSettings.MAX_FONT_SIZE_SP
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = stringResource(R.string.cd_increase_font)
-                    )
-                }
-            }
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -553,5 +518,4 @@ private fun hideLevelLabel(level: HideLevel): Int = when (level) {
     HideLevel.FIRST_WORD_HINT -> R.string.hide_level_first_word
 }
 
-private const val SETTINGS_FONT_STEP = 2
 private val SETTINGS_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

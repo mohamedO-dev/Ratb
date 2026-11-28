@@ -1,7 +1,7 @@
 # سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
 
-**Status:** Milestones 1–6 complete; awaiting go-ahead for Milestone 7
-**Date:** 2026-11-21  
+**Status:** Milestones 1–9 implemented; Whisper removed and Nawah is the default ASR engine (2026-11-27)
+**Date:** 2026-11-21 (ASR update 2026-11-27)  
 **App name:** **سبٍح / Sabbeh** (confirmed)
 
 **ApplicationId:** `com.sabbeh.app` (can change until the first signed release)
@@ -18,7 +18,7 @@
 - Nine verified milestones; I stop after each and wait for your go-ahead.
 - **Car reality:** a production Android Auto app here must be a media app. Browsing/playback/repeat/listen-and-repeat are in. In-car microphone capture, automatic grading, and a custom "start review" voice command are **not permitted** for a production build and are descoped. The phone remains the full experience.
 - **Content reality:** حصن المسلم ships only after source/license verification and qualified review (candidate: MIT-licensed `asellam/HisnElMuslim`). Otherwise: importer + small sourced sample, and I tell you first.
-- **ASR reality:** measured Vosk (small/MGB-2) vs whisper.cpp in `docs/ASR_EVALUATION.md`; whisper.cpp small q5_1 is the default and Vosk remains selectable but low-accuracy. Models are downloaded, not bundled.
+- **ASR reality:** measured in `docs/ASR_EVALUATION.md`; Nawah-ASR-60M is the default, Vosk remains selectable but low-accuracy, and Whisper was removed. Models are downloaded, not bundled.
 - **Decisions needed before release:** appoint a qualified content reviewer and choose the car approach when M8 is scheduled (see §16). Phone setup is in `docs/DEVICE_SETUP.md`.
 
 ---
@@ -65,7 +65,7 @@
 | In-car speed control | Phone UI only; standard media controls in the car. | Playback speed is not a standard, consistently exposed Android Auto media control. |
 | In-car "start review" voice command | Standard media voice actions only (search + play). A custom "start review" voice intent is not a supported media voice action. | Must stay within Gemini/Google Assistant media voice integration (`VC-1`). |
 | Full حصن المسلم | Conditional on the content gate in §12. | Text must come from a verifiable dataset with a documented license and must be reviewed by a qualified person. If the gate fails, the app ships the importer plus a small, clearly-labelled, sourced sample, and I will tell you. |
-| Default offline ASR | Measured M5: whisper.cpp small q5_1 (181 MB) is the default; Vosk remains optional and is labelled low-accuracy for Quranic recitation. | Keeps the APK small; the choice is evidence-based in `docs/ASR_EVALUATION.md`, not assumed. |
+| Default offline ASR | Nawah-ASR-60M (71.8 MB, 8.3% WER, RTF 0.03 on x86_64) is the default; Vosk remains optional and is labelled low-accuracy for Quranic recitation. Whisper was removed on 2026-11-27. | Keeps the APK small; the choice is evidence-based in `docs/ASR_EVALUATION.md`, not assumed. |
 | Arabic TTS | Use the device's TTS engine, detect Arabic voice availability, and guide installation if missing. | TTS voices cannot be reliably bundled/licensed; offline Arabic TTS depends on the installed engine. Recorded audio remains the alternative. |
 
 **Consequence:** the phone app is the complete product; the car app is a safe playback/practice companion. This is the maximum I can responsibly ship under current Android Auto policy.
@@ -331,13 +331,13 @@ Engines are swappable and selected in settings.
 
 - In-app download with size displayed, Wi-Fi-only toggle, progress, pause/resume via HTTP Range + `If-Range`, SHA-256 verification, atomic unzip/rename, free-space check, cancel/delete, corruption recovery.
 - Background download via WorkManager with a foreground notification where required; network is used **only** for model download.
-- Vosk/Whisper native models are not bundled in the APK.
+- Vosk/Nawah native models are not bundled in the APK.
 - Model is loaded off the main thread, reused across a session, and released after an idle timeout (default 5 min) and on app teardown.
 
 ### 8.5 Capture behavior
 
 - `AudioRecord`, 16 kHz mono PCM16; amplitude flow for UI; energy-based VAD.
-- Silence timeout after speech (default 2.5 s), max utterance length (default 90 s), cancel discards.
+- Silence timeout after speech (default 1.5 s), max utterance length (default 90 s), cancel discards.
 - Permission rationale + denied/permanently-denied handling; no recording saved by default. Opt-in recordings go to app-private storage, excluded from backup, with a delete-all action.
 
 ---
@@ -697,7 +697,7 @@ Decided so far:
 
 1. **App name:** **سبٍح / Sabbeh**. Proposed `applicationId`: `com.sabbeh.app`. Confirm the ID or send your preferred one; it should be unique on Play.
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
-3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED` while locked; see `docs/DEVICE_SETUP.md`. M3 and M5 verification used the API 36.1 emulator. Real-device ASR/mic/TTS and whisper CPU/latency tests still need a successful install before release.
+3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED` while locked; see `docs/DEVICE_SETUP.md`. M3 and M5 verification used the API 36.1 emulator. Real-device ASR/mic/TTS and Nawah arm64 latency tests still need a successful install before release.
 
 Still needed before M5 / release:
 
@@ -706,7 +706,7 @@ Still needed before M5 / release:
    - **B:** A plus an optional **AAOS-only parked review** module added as M10 (full review when parked, media-only while driving).
    - **C:** A plus an experimental **templated media** branch for closed testing only, not production.
 5. **Content gate.** The source/commit/checksum/license are recorded, but qualified review is still pending. Who will do it? Until then, only the debug-only 3-zekr sample is present; release builds have no azkar text.
-6. **ASR default.** Decided by the M5 measurements in `docs/ASR_EVALUATION.md`: default to **whisper.cpp small q5_1 (181 MB download)**, with Vosk models optional and labelled low-accuracy for Quranic recitation. Nothing is bundled in the APK; download is Wi-Fi-only by default. The whisper.cpp engine and model format landed in M6.
+6. **ASR default.** Decided by the measurements in `docs/ASR_EVALUATION.md`: default to **Nawah-ASR-60M (71.8 MB download)**, with Vosk models optional and labelled low-accuracy for Quranic recitation. Nothing is bundled in the APK; download is Wi-Fi-only by default. Whisper was removed on 2026-11-27.
 7. **Backup privacy.** JSON backup contains books/azkar/progress (+ optional logs) but **no audio files and no transcripts by default**. *(Recommended.)*
 8. **Toolchain.** Approve AGP 9.2.0/built-in Kotlin baseline with a documented fallback if the M1 smoke build fails. *(Recommended.)*
 

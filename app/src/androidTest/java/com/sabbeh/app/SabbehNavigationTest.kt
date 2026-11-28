@@ -18,32 +18,32 @@ class SabbehNavigationTest {
     @Test
     fun bottomNavigationOpensEachPlaceholderScreen() {
         skipOnboardingIfPresent()
-        composeRule.onNodeWithTag("today_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("azkar_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_library").performClick()
         composeRule.onNodeWithTag("library_screen").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("nav_stats").performClick()
-        composeRule.onNodeWithTag("stats_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tasbih").performClick()
+        composeRule.onNodeWithTag("tasbih_screen").assertIsDisplayed()
 
         composeRule.onNodeWithTag("nav_settings").performClick()
         composeRule.onNodeWithTag("settings_screen").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("nav_today").performClick()
-        composeRule.onNodeWithTag("today_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_azkar").performClick()
+        composeRule.onNodeWithTag("azkar_screen").assertIsDisplayed()
     }
 
     /**
      * Settings load asynchronously, and a first launch lands on onboarding instead
-     * of Today. Wait for either route, then complete onboarding if it appeared.
+     * of Azkar. Wait for either route, then complete onboarding if it appeared.
      */
     private fun skipOnboardingIfPresent() {
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            hasNode("onboarding_start") || hasNode("today_screen")
+            hasNode("onboarding_start") || hasNode("azkar_screen")
         }
         if (hasNode("onboarding_start")) {
             composeRule.onNodeWithTag("onboarding_start").performClick()
-            composeRule.waitUntil(timeoutMillis = 10_000) { hasNode("today_screen") }
+            composeRule.waitUntil(timeoutMillis = 10_000) { hasNode("azkar_screen") }
         }
     }
 

@@ -1,7 +1,11 @@
-# ASR evaluation and whisper.cpp integration (M5–M6)
+# ASR evaluation (M5–M6, updated 2026-11-27)
 
-**Date:** 2026-11-21
-**Decision deadline:** before M6 (recite mode)
+> **Current status (2026-11-27):** Whisper was removed from the app. Nawah-ASR-60M
+> is the shipped default, Vosk remains selectable, and the system recognizer is
+> the opt-in fallback. The Whisper benchmark numbers below are kept as historical
+> evidence and are not produced by the current app.
+
+**Date:** 2026-11-21 (Nawah update 2026-11-23; Whisper removal 2026-11-27)
 **Raw results:** [`asr-bench-results/`](asr-bench-results/)
 **Tooling:** [`tools/asr-bench/`](../tools/asr-bench/README.md)
 
@@ -59,12 +63,15 @@ not on model availability.
 | whisper.cpp small q5_1, greedy | 25.0% | 8.1% | 2611 ms | 2654 ms | 0.51 | 350 MB | 181 MB |
 | **whisper.cpp small q5_1, beam 5** | **16.7%** | **5.9%** | 2826 ms | 3026 ms | 0.55 | 467 MB | 181 MB |
 | whisper.cpp tiny q5_1 | 64.6% | 32.4% | 592 ms | 773 ms | 0.12 | 133 MB | 31 MB |
-| **Nawah-ASR-60M-Max-Arabic (desktop, 2 threads)** | **8.3%** | **2.7%** | **87 ms** | **115 ms** | **0.017** | 728 MB¹ | 239 MB |
+| **Nawah-ASR-60M-Max-Arabic (desktop PyTorch, 2 threads)** | **8.3%** | **2.7%** | **87 ms** | **115 ms** | **0.017** | 728 MB¹ | 239 MB |
+| **Nawah-ASR-60M ONNX (desktop, 2 threads)** | **8.3%** | **2.7%** | **69 ms** | **83 ms** | **0.01** | — | 68 MB |
+| **Nawah-ASR-60M ONNX (x86_64 emulator, 3 threads)** | **8.3%** | **2.7%** | **164 ms** | **199 ms** | **0.03** | — | 68 MB |
 
 ¹ Whole-process PSS from `Debug.MemoryInfo` (`totalPss`), including the app's
 Compose UI; the other entries are process peak RSS from `getrusage`. They are
 not directly comparable, so the Nawah and whisper peaks are both RSS but still
-include the Python/torch runtime, not an Android process.
+include the Python/torch runtime, not an Android process. The ONNX rows report
+no memory: `Debug.MemoryInfo` was only collected by the app-level benchmark.
 
 ### What the numbers look like in practice
 
@@ -104,62 +111,80 @@ CPU, two threads, one model load for all utterances.
 - **Cost:** 239 MB download (larger than whisper small's 181 MB) and 62.7M
   parameters; the PyTorch RSS above is not an Android number.
 
-This is the best measured option by a wide margin, but it is not integrated
-yet: the published artifact is a PyTorch checkpoint, not ONNX. The Android path
-is to export encoder/decoder/joiner to ONNX, run them with `onnxruntime-android`
-(sherpa-onnx already supports `model_type=nemo_transducer` TDT graphs), and
-stream audio through the encoder. That work is tracked as the next milestone in
-[`HANDOVER.md`](../HANDOVER.md). Until it lands, whisper small stays the shipped
-on-device default and Nawah is the recommended target.
+This is the best measured option by a wide margin. The PyTorch checkpoint is
+not shipped; the Android engine uses the upstream ONNX export instead.
+
+### Nawah ONNX engine (added 2026-11-23)
+
+The app now ships a Nawah engine (`AsrEngine.NAWAH`) backed by the official
+[ONNX export](https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX):
+`encoder.int8.onnx` (61.8 MB), `decoder.onnx` (8.4 MB), `joiner.onnx`
+(1.6 MB), `config.json`, and `tokenizer_bpe1024.json` — 71.8 MB in total, all
+pinned by SHA-256 in `AsrModelCatalog` and served as a five-file bundle.
+
+- **Missing fbank graph.** The published export does not compute features
+  ("they are not computed inside the graph"), so
+  `data/src/main/assets/nawah/fbank.onnx` (344 KB) is bundled. It is a
+  `torchaudio.compliance.kaldi.fbank` export (128 mel, 25/10 ms, povey, no
+  dither, `snip_edges=false`) whose input is the waveform in `[-1, 1]`; the
+  graph applies the model's ×32768 scale itself.
+- **Decode.** Greedy TDT exactly as the model card describes: predictor starts
+  on blank, argmax token and duration per step, `max(d, 1)` frames on blank,
+  predictor step after a token, cap of 10 symbols on a zero-duration frame.
+- **Desktop parity.** `tools/asr-bench/run_nawah_onnx.py` reproduces the
+  PyTorch numbers through onnxruntime alone: 8.3% WER / 2.7% CER, 69 ms mean,
+  RTF 0.01 on the same twelve WAVs.
+- **On-device.** On the API 36 x86_64 emulator the Kotlin engine produced the
+  same transcripts (8.3% / 2.7%), 164 ms mean / 199 ms p95, RTF 0.03. Both
+  acceptance targets from the previous handover are met: WER equal to desktop
+  and RTF far below 0.5.
+
+Known limits:
+
+- The model emits no tashkeel or punctuation; the app matcher is
+  tashkeel-insensitive, so this only affects displayed partial text.
+- Live partials re-decode the last 5 s of active speech every ~300 ms; the
+  encoder is not fed incrementally yet. Partials are VAD-gated, a short
+  utterance can reuse its last partial as the final, and utterances longer than
+  20 s are decoded in overlapping chunks.
+- The loader can prefer optional `.ort` or int8 decoder/joiner graphs when they
+  are placed beside the pinned ONNX files, but no converted or quantized
+  artifact is shipped or measured yet.
+- The emulator is x86_64. `arm64-v8a`, `armeabi-v7a`, and `x86` ONNX Runtime
+  libraries are packaged but only the x86_64 path has been run; the physical
+  Mi 9T is still blocked by MIUI.
+- Accuracy is measured on twelve short Quran clips. That is enough to choose an
+  engine, not enough to certify recite grading across azkar vocabulary.
+- The model card declares no license, and none appears in the Hugging Face
+  repository metadata. The model is downloaded only on explicit user action and
+  is never bundled, but redistribution remains a release-gate question.
 
 ## Decision
 
-**Default engine for M6: whisper.cpp with `ggml-small-q5_1.bin`.**
+**Current default: Nawah-ASR-60M (`nawah-asr-60m-int8`).**
 
-- It is the only measured configuration with usable accuracy on this sample set
-  (16.7% WER, 5.9% CER). The matcher tolerates some near-misses, but a 56–96%
-  WER engine would make recite feedback meaningless.
-- 181 MB is a reasonable one-time download and is smaller than the 287 MB Vosk
-  small install. It is not bundled in the APK.
-- Greedy decoding is ~8% faster but raises WER from 16.7% to 25.0%; keep beam 5
-  as the default and expose a speed preference only if M6 profiling shows it is
-  needed on low-end devices.
+- Nawah scores 8.3% WER / 2.7% CER on the same twelve clips, with a 164 ms mean
+  decode and RTF 0.03 on the API 36 x86_64 emulator. That is materially faster
+  and more accurate than the historical Whisper small result (16.7% WER,
+  2,826 ms mean).
 - Vosk remains selectable as a low-memory option, but Settings labels it as
   low-accuracy for Quranic recitation. It is not a fallback for grading.
 - The Android system recognizer remains the no-download fallback. It may use the
   network on some devices (the UI warns about this), so it is opt-in and never
   selected automatically when a local model exists.
-- whisper.cpp integration (NDK/CMake, JNI, model catalog entry, idle unload)
-  landed in M6. The persisted default is now `WHISPER` /
-  `whisper-small-q5_1`; existing installs can still choose Vosk or the system
-  recognizer, and the UI labels Vosk low-accuracy.
+- Whisper and its three model entries were removed on 2026-11-27. Existing
+  installs are migrated to Nawah on read, and the model repository deletes the
+  old Whisper model directories.
+- Nawah is still measured on twelve ayahs, not azkar, and arm64 phone latency is
+  unmeasured. A wider accuracy run remains the next ASR validation step.
 
-## M6 integration
+## Whisper removal (2026-11-27)
 
-- whisper.cpp v1.9.5 is vendored under `data/src/main/cpp/whisper.cpp` and built
-  with the project's NDK 27.3 / CMake 3.31.6 toolchain. Only the CPU backend is
-  enabled; the APK packages `arm64-v8a` and `x86_64`.
-- The JNI wrapper (`libsabbeh_whisper.so`) loads a GGML file once and decodes
-  16 kHz mono PCM16. `WhisperModelCache` reuses the loaded context across
-  sessions and closes it after the shared idle timeout.
-- Decode defaults are 4 threads and beam 5. Because whisper is non-streaming,
-  the engine publishes a throttled partial decode every 2.5 s once at least 2 s
-  of audio exists, then decodes the full utterance once for the final
-  transcript.
-- The model catalog records a format per entry. `WHISPER_GGML` models install
-  as a single `<modelId>/model.bin`; Vosk ZIP trees keep the extracted
-  `<modelId>/model` layout. Both paths share checksum, free-space, and manifest
-  handling.
-- Recite transcripts are matched in memory and never logged. A saved attempt
-  stores score/grade/duration only; WAV retention is opt-in and app-private.
-
-Pinned whisper.cpp model checksums for the M6 catalog:
-
-| Model | Bytes | SHA-256 |
-|---|---|---|
-| `ggml-small-q5_1.bin` | 190,085,487 | `ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb` |
-| `ggml-base-q5_1.bin` | 59,707,625 | `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898` |
-| `ggml-tiny-q5_1.bin` | 32,152,673 | `818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7` |
+The `WHISPER` engine, the `WhisperSpeechRecognizerEngine`, the JNI wrapper, the
+vendored `whisper.cpp` sources, and the three catalog entries
+(`whisper-small-q5_1`, `whisper-base-q5_1`, `whisper-tiny-q5_1`) are gone. The
+historical desktop benchmark numbers and `tools/asr-bench/run_whisper.py` are
+kept only for reproducibility; they are not part of the shipped app.
 
 The app-side Vosk catalog checksums were also verified against the downloaded
 archives:
@@ -176,12 +201,12 @@ archives:
   azkar recordings before release; the tooling is ready for that.
 - WER is strict. Recite mode uses a tolerant word matcher, so a few errors are
   less damaging than the raw WER suggests; the ranking is still clear.
-- Desktop whisper.cpp numbers do not predict phone latency. The M6 JNI build has
-  not yet been benchmarked on the Mi 9T (installs are still blocked) or on the
-  emulator, so RTF, memory, battery, the 4-thread default, and whether small is
-  viable on low-RAM phones remain unverified.
-- whisper.cpp was timed through its CLI, which pays process startup and model
-  load per utterance; only `decodeMillis` is load-adjusted.
+- Nawah has been measured on the x86_64 emulator but not on arm64 phone
+  hardware; the Mi 9T still rejects installs, so real-device latency, memory,
+  battery, and low-RAM behavior remain unverified.
+- The historical whisper.cpp numbers were timed through its CLI, which paid
+  process startup and model load per utterance; only `decodeMillis` was
+  load-adjusted. They no longer describe the app.
 - Emulator decode time varies with host load: a clean rerun measured 739 ms
   mean / 0.14 RTF for Vosk small, while the recorded run measured 1317 ms /
   0.26. Accuracy was stable at 97.9% WER. Treat the on-device latency as an
@@ -203,8 +228,19 @@ python3 tools/asr-bench/run_nawah.py \
   --weights /tmp/nawah-bench/nawah_asr_60m_max_arabic.pt \
   --samples tools/asr-bench/.samples \
   --out docs/asr-bench-results/nawah-60m.json
+# Nawah ONNX bundle (onnxruntime + numpy + soundfile, no torch)
+/tmp/nawah-bench/venv/bin/python tools/asr-bench/run_nawah_onnx.py \
+  --onnx-dir /tmp/nawah \
+  --fbank data/src/main/assets/nawah/fbank.onnx \
+  --samples tools/asr-bench/.samples \
+  --out docs/asr-bench-results/nawah-onnx.json
 python3 tools/asr-bench/score.py \
   --manifest tools/asr-bench/.samples/manifest.json \
   --results docs/asr-bench-results/*.json
 ANDROID_SERIAL=emulator-5554 ./tools/asr-bench/run_android.sh
 ```
+
+The on-device Nawah check is `NawahOnnxDeviceTest`; its push/install/instrument
+commands are in the class KDoc. It writes `nawah-android.json` to the test
+package's external files directory for `score.py`.
+

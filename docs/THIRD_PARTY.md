@@ -33,11 +33,9 @@ variable font's default weight.
 |---|---|---|---|
 | `com.alphacephei:vosk-android` | 0.3.75 | Apache 2.0 | On-device streaming recognizer (M5) |
 | Vosk / Kaldi native libraries (inside the AAR) | 0.3.75 | Apache 2.0 | Decoder runtime |
-| whisper.cpp (`ggml-org/whisper.cpp`) | 1.9.5 | MIT | Evaluated in M5; Android JNI integration lands in M6 |
-| OpenAI Whisper GGML models (`ggml-*-q5_1.bin`) | — | MIT | Evaluated in M5; downloaded, never bundled |
+| `com.microsoft.onnxruntime:onnxruntime-android` | 1.32.0 | MIT | Nawah TDT graphs; packages `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
 
-Only the Vosk AAR is a Gradle dependency. whisper.cpp is built and run from the
-benchmark tooling; the app does not link it yet. `ffmpeg` is used by the
+Vosk and ONNX Runtime are Gradle dependencies. `ffmpeg` is used by the
 developer-only sample script to convert public MP3s and is not shipped.
 
 ## ASR models
@@ -48,15 +46,30 @@ user action. No model or sample audio is committed to this repository. Catalog
 URLs and checksums are pinned in `AsrModelCatalog` and
 [`ASR_EVALUATION.md`](ASR_EVALUATION.md).
 
+The Nawah-ASR-60M ONNX bundle
+([`oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX`](https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX))
+is downloaded as five files whose SHA-256 values are pinned per file. The model
+card declares **no license**, and the Hugging Face API reports no license
+metadata for either the ONNX export or the base checkpoint. It is not
+redistributed: the app fetches it from Hugging Face only when the user chooses
+the download. Confirm the license with the model author before shipping the
+engine as a default or in a paid build.
+
+The bundled fbank graph (`data/src/main/assets/nawah/fbank.onnx`, 344 KB) was
+exported from `torchaudio.compliance.kaldi.fbank` for this app; it contains no
+third-party model weights.
+
 ## Content
 
 Bundled azkar are content, not third-party code, and follow the separate gate in
 [`CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md).
 
-The M2 debug source set contains a 3-zekr sample copied verbatim from
+The main asset set contains the full Hisn al-Muslim bundle (132 chapters,
+309 azkar) converted from
 [`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) (MIT). The
-upstream license text is stored beside the asset at
-`data/src/debug/assets/content/hisn_al_muslim_sample.LICENSE.txt`; source commit,
+upstream license text is stored beside the assets at
+`data/src/main/assets/content/hisn_al_muslim.LICENSE.txt`; source commit,
 checksums, attribution, and unreviewed status are recorded in
-[`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md). Release builds do not include this
-sample. The full book is not bundled.
+[`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md). The bundle is included in debug and
+release builds, but it is still unreviewed, so publishing a release requires the
+content gate to pass or the asset to be removed from the release source set.

@@ -42,6 +42,21 @@ python3 -m venv /tmp/nawah-bench/venv
   --samples tools/asr-bench/.samples \
   --out docs/asr-bench-results/nawah-60m.json
 
+# Nawah-ASR-60M ONNX bundle (onnxruntime only, no torch)
+curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/main/encoder.int8.onnx
+curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/main/decoder.onnx
+curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/main/joiner.onnx
+curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/main/config.json
+curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/main/tokenizer_bpe1024.json
+# move the five files into /tmp/nawah, then:
+.venv/bin/python tools/asr-bench/run_nawah_onnx.py \
+  --onnx-dir /tmp/nawah \
+  --fbank data/src/main/assets/nawah/fbank.onnx \
+  --samples tools/asr-bench/.samples \
+  --out docs/asr-bench-results/nawah-onnx.json
+# The runner prefers encoder.int8.ort, decoder.ort / decoder.int8.onnx, and
+# joiner.ort / joiner.int8.onnx when those files are present, matching the app.
+
 # whisper.cpp (one CLI process per sample; subtracts measured model load)
 git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
 cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release
@@ -74,6 +89,12 @@ ANDROID_SERIAL=emulator-5554 ./tools/asr-bench/run_android.sh
 
 The first run downloads ~100 MB over the device's network. Results are written
 to `tools/asr-bench/.results/`.
+
+The Nawah ONNX engine has its own on-device check,
+`data/src/androidTest/.../nawah/NawahOnnxDeviceTest.kt`. It reads the bundle
+and samples from `/data/local/tmp/nawah` (push them first) and writes
+`nawah-android.json` to the test package's external files directory. The exact
+push/install/instrument commands are in the class KDoc.
 
 ## Limitations
 

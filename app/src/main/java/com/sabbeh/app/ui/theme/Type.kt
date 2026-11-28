@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.sabbeh.app.R
 
@@ -98,3 +99,30 @@ val SabbehTypography =
             lineHeight = 20.sp
         )
     )
+
+/** Every style of the app typography, scaled uniformly by [scale]. */
+fun scaledTypography(scale: Float): Typography {
+    val base = SabbehTypography
+    return Typography(
+        displayLarge = base.displayLarge.scaledBy(scale),
+        displayMedium = base.displayMedium.scaledBy(scale),
+        displaySmall = base.displaySmall.scaledBy(scale),
+        headlineLarge = base.headlineLarge.scaledBy(scale),
+        headlineMedium = base.headlineMedium.scaledBy(scale),
+        headlineSmall = base.headlineSmall.scaledBy(scale),
+        titleLarge = base.titleLarge.scaledBy(scale),
+        titleMedium = base.titleMedium.scaledBy(scale),
+        titleSmall = base.titleSmall.scaledBy(scale),
+        bodyLarge = base.bodyLarge.scaledBy(scale),
+        bodyMedium = base.bodyMedium.scaledBy(scale),
+        bodySmall = base.bodySmall.scaledBy(scale),
+        labelLarge = base.labelLarge.scaledBy(scale),
+        labelMedium = base.labelMedium.scaledBy(scale),
+        labelSmall = base.labelSmall.scaledBy(scale)
+    )
+}
+
+private fun TextStyle.scaledBy(scale: Float): TextStyle = copy(
+    fontSize = fontSize * scale,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight
+)

@@ -91,7 +91,7 @@ class ReciteViewModelTest {
         coEvery { engine.close() } returns Unit
         factory = mockk { every { create(any()) } returns engine }
         settings = MutableStateFlow(
-            AppSettings(asrEngine = AsrEngine.WHISPER, saveRecordings = false)
+            AppSettings(asrEngine = AsrEngine.NAWAH, saveRecordings = false)
         )
         settingsRepository = mockk()
         every { settingsRepository.settings } returns settings
@@ -118,7 +118,7 @@ class ReciteViewModelTest {
 
             viewModel.start()
             advanceUntilIdle()
-            events.emit(AsrEvent.Ready(AsrEngine.WHISPER))
+            events.emit(AsrEvent.Ready(AsrEngine.NAWAH))
             events.emit(AsrEvent.Partial("الحمد لله رب"))
             events.emit(AsrEvent.Final("الحمد لله رب العالمين"))
             advanceUntilIdle()
@@ -161,7 +161,7 @@ class ReciteViewModelTest {
 
         viewModel.start()
         advanceUntilIdle()
-        events.emit(AsrEvent.Ready(AsrEngine.WHISPER))
+        events.emit(AsrEvent.Ready(AsrEngine.NAWAH))
         events.emit(AsrEvent.Partial("الحمد لله"))
         advanceUntilIdle()
 
@@ -255,7 +255,7 @@ class ReciteViewModelTest {
 
         viewModel.start()
         advanceUntilIdle()
-        events.emit(AsrEvent.Ready(AsrEngine.WHISPER))
+        events.emit(AsrEvent.Ready(AsrEngine.NAWAH))
         events.emit(AsrEvent.Partial("الحمد"))
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.isListening)

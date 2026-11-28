@@ -10,7 +10,7 @@ class AsrSessionConfigTest {
         val config = AsrSessionConfig.Default
 
         assertEquals(16_000, config.sampleRateHz)
-        assertEquals(2_500, config.silenceTimeoutMillis)
+        assertEquals(1_500, config.silenceTimeoutMillis)
         assertEquals(90_000, config.maxUtteranceMillis)
     }
 

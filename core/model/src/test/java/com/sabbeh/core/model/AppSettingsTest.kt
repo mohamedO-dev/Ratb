@@ -11,7 +11,7 @@ class AppSettingsTest {
         assertEquals(AppSettings.Default, settings)
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
         assertEquals(HideLevel.SHOW_ALL, settings.defaultHideLevel)
-        assertEquals(AsrEngine.WHISPER, settings.asrEngine)
+        assertEquals(AsrEngine.NAWAH, settings.asrEngine)
         assertEquals(1.0f, settings.playbackSpeed)
         assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, settings.asrModelId)
         assertEquals(true, settings.asrWifiOnly)
@@ -30,7 +30,7 @@ class AppSettingsTest {
         assertEquals(
             AppSettings.MAX_FONT_SIZE_SP,
             AppSettings.Default
-                .copy(zekrFontSizeSp = 100)
+                .copy(zekrFontSizeSp = 200)
                 .sanitized()
                 .zekrFontSizeSp
         )
@@ -53,6 +53,45 @@ class AppSettingsTest {
         assertEquals(
             AppSettings.DEFAULT_ASR_MODEL_ID,
             AppSettings.Default.copy(asrModelId = "  ").sanitized().asrModelId
+        )
+    }
+
+    @Test
+    fun `legacy whisper model ids fall back to the default`() {
+        listOf(
+            "whisper-small-q5_1",
+            "whisper-base-q5_1",
+            "whisper-tiny-q5_1"
+        ).forEach { legacyId ->
+            assertEquals(
+                AppSettings.DEFAULT_ASR_MODEL_ID,
+                AppSettings.Default.copy(asrModelId = legacyId).sanitized().asrModelId
+            )
+        }
+    }
+
+    @Test
+    fun `ui font scale spans the supported font sizes`() {
+        assertEquals(
+            AppSettings.MIN_UI_FONT_SCALE,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = AppSettings.MIN_FONT_SIZE_SP)
+                .uiFontScale,
+            0.001f
+        )
+        assertEquals(
+            1f,
+            AppSettings.Default.copy(zekrFontSizeSp = 50).uiFontScale,
+            0.001f
+        )
+        assertEquals(
+            AppSettings.MIN_UI_FONT_SCALE +
+                (AppSettings.MAX_FONT_SIZE_SP - AppSettings.MIN_FONT_SIZE_SP) *
+                AppSettings.UI_FONT_SCALE_PER_SP,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = AppSettings.MAX_FONT_SIZE_SP)
+                .uiFontScale,
+            0.001f
         )
     }
 

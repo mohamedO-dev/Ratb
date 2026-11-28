@@ -21,6 +21,9 @@ interface ZekrDao {
     @Query("SELECT * FROM azkar ORDER BY bookId, orderIndex")
     suspend fun getAll(): List<ZekrEntity>
 
+    @Query("SELECT * FROM azkar WHERE bookId = :bookId ORDER BY orderIndex, createdAt")
+    suspend fun getForBook(bookId: String): List<ZekrEntity>
+
     @Query("SELECT * FROM azkar WHERE id = :zekrId")
     suspend fun getById(zekrId: String): ZekrEntity?
 

@@ -73,8 +73,9 @@ enum class AsrError {
 
 /**
  * Utterance limits shared by every engine. The defaults follow the plan: 16 kHz
- * mono capture, 2.5 s of silence ends an utterance, and nothing longer than 90 s
- * is accepted in one pass.
+ * mono capture, 1.5 s of silence ends an utterance, and nothing longer than 90 s
+ * is accepted in one pass. The shorter endpoint keeps short dhikr repetitions
+ * responsive; longer pauses can still be supplied explicitly.
  */
 data class AsrSessionConfig(
     val sampleRateHz: Int = DEFAULT_SAMPLE_RATE_HZ,
@@ -106,7 +107,7 @@ data class AsrSessionConfig(
         const val DEFAULT_SAMPLE_RATE_HZ = 16_000
         const val MIN_SAMPLE_RATE_HZ = 8_000
         const val MAX_SAMPLE_RATE_HZ = 48_000
-        const val DEFAULT_SILENCE_TIMEOUT_MILLIS = 2_500L
+        const val DEFAULT_SILENCE_TIMEOUT_MILLIS = 1_500L
         const val MIN_SILENCE_TIMEOUT_MILLIS = 500L
         const val MAX_SILENCE_TIMEOUT_MILLIS = 10_000L
         const val DEFAULT_MAX_UTTERANCE_MILLIS = 90_000L

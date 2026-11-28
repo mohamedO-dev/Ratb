@@ -24,7 +24,7 @@ class SettingsMapperTest {
                 zekrFontSizeSp = 36,
                 showTashkeel = false,
                 defaultHideLevel = HideLevel.RANDOM_50,
-                asrEngine = AsrEngine.WHISPER,
+                asrEngine = AsrEngine.NAWAH,
                 asrModelId = "vosk-ar-mgb2-0.4",
                 asrWifiOnly = false,
                 saveRecordings = true,
@@ -57,6 +57,20 @@ class SettingsMapperTest {
         assertEquals(AppSettings.MAX_FONT_SIZE_SP, settings.zekrFontSizeSp)
         assertEquals(AppSettings.Default.asrModelId, settings.asrModelId)
         assertEquals(AppSettings.Default.asrWifiOnly, settings.asrWifiOnly)
+    }
+
+    @Test
+    fun `stored whisper preferences migrate to Nawah`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("asr_engine") to "WHISPER",
+                stringPreferencesKey("asr_model_id") to "whisper-small-q5_1"
+            )
+
+        val settings = SettingsMapper.fromPreferences(preferences)
+
+        assertEquals(AsrEngine.NAWAH, settings.asrEngine)
+        assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, settings.asrModelId)
     }
 
     @Test

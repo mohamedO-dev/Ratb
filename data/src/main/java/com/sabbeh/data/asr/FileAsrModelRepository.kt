@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
  * not cancel it. Process death is handled by the resume metadata: the next user
  * action continues from the bytes already on disk. Network is used only here.
  */
+@Suppress("TooManyFunctions") // Download, verify, install, and status in one repository.
 class FileAsrModelRepository
 @Inject
 constructor(
@@ -53,7 +54,12 @@ constructor(
     override val downloadState: StateFlow<AsrDownloadState> = downloadStateFlow.asStateFlow()
 
     init {
-        scope.launch(Dispatchers.IO) { refresh() }
+        scope.launch(Dispatchers.IO) {
+            // Whisper is no longer shipped; reclaim the large model files left
+            // behind by older installs before publishing the catalog status.
+            LEGACY_WHISPER_MODEL_IDS.forEach(store::delete)
+            refresh()
+        }
     }
 
     override suspend fun download(modelId: String, requireUnmetered: Boolean) {
@@ -105,10 +111,7 @@ constructor(
                 return
             }
 
-            val existing = store.downloadFile(model.id)
-                .takeIf { it.isFile }
-                ?.length()
-                ?: 0L
+            val existing = existingBytes(model)
             downloadStateFlow.value = AsrDownloadState.Downloading(
                 modelId = model.id,
                 bytesDownloaded = existing,
@@ -116,18 +119,10 @@ constructor(
                 resumed = existing > 0
             )
 
-            val result = downloader.download(
-                url = model.url,
-                target = store.downloadFile(model.id),
-                metadataFile = store.downloadMetadataFile(model.id),
-                expectedBytes = model.downloadBytes
-            ) { downloaded, total, resumed ->
-                downloadStateFlow.value = AsrDownloadState.Downloading(
-                    modelId = model.id,
-                    bytesDownloaded = downloaded,
-                    totalBytes = if (total > 0) total else model.downloadBytes,
-                    resumed = resumed
-                )
+            val result = if (model.files.isEmpty()) {
+                downloadSingle(model)
+            } else {
+                downloadBundle(model, existing)
             }
 
             when (result) {
@@ -140,7 +135,12 @@ constructor(
             }
 
             downloadStateFlow.value = AsrDownloadState.Verifying(model.id)
-            when (val install = installer.install(store.downloadFile(model.id), model)) {
+            val install = if (model.files.isEmpty()) {
+                installer.install(store.downloadFile(model.id), model)
+            } else {
+                installer.installBundle(model)
+            }
+            when (install) {
                 is ModelInstaller.Result.Installed -> {
                     refresh()
                     downloadStateFlow.value = AsrDownloadState.Installed(model.id)
@@ -162,6 +162,68 @@ constructor(
         }
     }
 
+    private suspend fun downloadSingle(model: AsrModelInfo): ModelDownloader.Result =
+        downloader.download(
+            url = model.url,
+            target = store.downloadFile(model.id),
+            metadataFile = store.downloadMetadataFile(model.id),
+            expectedBytes = model.downloadBytes
+        ) { downloaded, total, resumed ->
+            downloadStateFlow.value = AsrDownloadState.Downloading(
+                modelId = model.id,
+                bytesDownloaded = downloaded,
+                totalBytes = if (total > 0) total else model.downloadBytes,
+                resumed = resumed
+            )
+        }
+
+    @Suppress("ReturnCount")
+    private suspend fun downloadBundle(
+        model: AsrModelInfo,
+        existingAtStart: Long
+    ): ModelDownloader.Result {
+        var completed = model.files.sumOf { file ->
+            val downloaded = store.bundleDownloadFile(model.id, file.name)
+            if (downloaded.isFile && downloaded.length() == file.bytes) file.bytes else 0L
+        }
+
+        model.files.forEach { file ->
+            val target = store.bundleDownloadFile(model.id, file.name)
+            if (target.isFile && target.length() == file.bytes) return@forEach
+
+            val result = downloader.download(
+                url = file.url,
+                target = target,
+                metadataFile = store.bundleDownloadMetadataFile(model.id, file.name),
+                expectedBytes = file.bytes
+            ) { downloaded, _, resumed ->
+                val aggregate = (completed + downloaded).coerceIn(0L, model.downloadBytes)
+                downloadStateFlow.value = AsrDownloadState.Downloading(
+                    modelId = model.id,
+                    bytesDownloaded = aggregate,
+                    totalBytes = model.downloadBytes,
+                    resumed = resumed || existingAtStart > 0
+                )
+            }
+            when (result) {
+                is ModelDownloader.Result.Failure -> return result
+                is ModelDownloader.Result.Success -> completed += result.bytesWritten
+            }
+        }
+        return ModelDownloader.Result.Success(completed, resumed = existingAtStart > 0)
+    }
+
+    private fun existingBytes(model: AsrModelInfo): Long = if (model.files.isEmpty()) {
+        store.downloadFile(model.id).takeIf { it.isFile }?.length() ?: 0L
+    } else {
+        model.files.sumOf { file ->
+            store.bundleDownloadFile(model.id, file.name)
+                .takeIf { it.isFile }
+                ?.length()
+                ?: 0L
+        }
+    }
+
     private fun fail(modelId: String, error: AsrDownloadError, detail: String? = null) {
         downloadStateFlow.value = AsrDownloadState.Failed(modelId, error, detail)
     }
@@ -180,5 +242,13 @@ constructor(
         is AsrDownloadState.Installed -> modelId
         is AsrDownloadState.Cancelled -> modelId
         AsrDownloadState.Idle -> null
+    }
+
+    private companion object {
+        val LEGACY_WHISPER_MODEL_IDS = listOf(
+            "whisper-small-q5_1",
+            "whisper-base-q5_1",
+            "whisper-tiny-q5_1"
+        )
     }
 }

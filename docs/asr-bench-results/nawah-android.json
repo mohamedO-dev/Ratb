@@ -1,0 +1,80 @@
+{
+  "engine": "nawah-onnx-android",
+  "label": "nawah-android",
+  "machine": "sdk_gphone64_x86_64",
+  "host": "Android API 36",
+  "samples": [
+    {
+      "id": "001002",
+      "text": "الحمد لله رب العالمين",
+      "decodeMillis": 199,
+      "durationSeconds": 5.5336875
+    },
+    {
+      "id": "103002",
+      "text": "إن الإنسان لفي خسر",
+      "decodeMillis": 177,
+      "durationSeconds": 5.7393125
+    },
+    {
+      "id": "103003",
+      "text": "الا الذين امنوا وعملوا الصالحات وتواصوا بالحق وتواصوا بالصبر",
+      "decodeMillis": 348,
+      "durationSeconds": 12.494125
+    },
+    {
+      "id": "108002",
+      "text": "فصل لربك وانحر",
+      "decodeMillis": 125,
+      "durationSeconds": 3.5043125
+    },
+    {
+      "id": "108003",
+      "text": "ان شانئك هو الابتر",
+      "decodeMillis": 145,
+      "durationSeconds": 5.1921875
+    },
+    {
+      "id": "112002",
+      "text": "الله الصمد",
+      "decodeMillis": 95,
+      "durationSeconds": 2.4858125
+    },
+    {
+      "id": "112003",
+      "text": "لم يلد ولم يولد",
+      "decodeMillis": 112,
+      "durationSeconds": 2.917
+    },
+    {
+      "id": "112004",
+      "text": "ولم يكن له كفوا أحد",
+      "decodeMillis": 151,
+      "durationSeconds": 4.8045625
+    },
+    {
+      "id": "113002",
+      "text": "من شر ما خلق",
+      "decodeMillis": 124,
+      "durationSeconds": 3.5918125
+    },
+    {
+      "id": "113003",
+      "text": "ومن شر غاسق إذا وقب",
+      "decodeMillis": 159,
+      "durationSeconds": 4.9889375
+    },
+    {
+      "id": "114002",
+      "text": "ملك الناس",
+      "decodeMillis": 167,
+      "durationSeconds": 5.2115
+    },
+    {
+      "id": "114003",
+      "text": "إله الناس",
+      "decodeMillis": 161,
+      "durationSeconds": 5.292375
+    }
+  ]
+}

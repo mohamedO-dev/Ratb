@@ -21,7 +21,9 @@ constructor(
 ) : BundledContentSeeder {
     @Suppress("ReturnCount")
     override suspend fun seedIfNeeded() {
-        if (bookDao.getByBundledKey(BUNDLED_KEY) != null) return
+        // Early builds shipped a three-zekr sample under a different key; drop it
+        // so the category list does not show those azkar twice.
+        bookDao.getByBundledKey(LEGACY_SAMPLE_KEY)?.let { bookDao.deleteById(it.id) }
 
         val content = runCatching {
             context.assets.open(SAMPLE_ASSET).bufferedReader().use { it.readText() }
@@ -33,12 +35,19 @@ constructor(
             fallbackTitle = SAMPLE_FALLBACK_TITLE
         )
         val preview = (result as? ImportResult.Success)?.preview ?: return
-        writer.insert(preview = preview, isBundled = true, bundledKey = BUNDLED_KEY)
+        val existing = bookDao.getByBundledKey(BUNDLED_KEY)
+        when {
+            existing == null ->
+                writer.insert(preview = preview, isBundled = true, bundledKey = BUNDLED_KEY)
+            existing.contentVersion < preview.contentVersion ->
+                writer.update(bookId = existing.id, preview = preview)
+        }
     }
 
     private companion object {
-        const val SAMPLE_ASSET = "content/hisn_al_muslim_sample.json"
-        const val BUNDLED_KEY = "hisn_al_muslim_sample"
-        const val SAMPLE_FALLBACK_TITLE = "Hisn al-Muslim sample"
+        const val SAMPLE_ASSET = "content/hisn_al_muslim.json"
+        const val BUNDLED_KEY = "hisn_al_muslim"
+        const val LEGACY_SAMPLE_KEY = "hisn_al_muslim_sample"
+        const val SAMPLE_FALLBACK_TITLE = "حصن المسلم"
     }
 }

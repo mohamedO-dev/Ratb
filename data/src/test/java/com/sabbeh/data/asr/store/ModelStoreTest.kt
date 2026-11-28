@@ -1,6 +1,7 @@
 package com.sabbeh.data.asr.store
 
 import com.sabbeh.core.model.AsrEngine
+import com.sabbeh.domain.asr.AsrModelFile
 import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import java.io.File
@@ -27,15 +28,22 @@ class ModelStoreTest {
         installedBytes = 200
     )
 
-    private val whisperModel = AsrModelInfo(
-        id = "test-whisper",
-        engine = AsrEngine.WHISPER,
-        displayName = "Test whisper",
-        url = "https://example.invalid/model.bin",
-        sha256 = "c".repeat(64),
-        downloadBytes = 100,
-        installedBytes = 100,
-        format = AsrModelFormat.WHISPER_GGML
+    private val nawahModel = AsrModelInfo(
+        id = "test-nawah",
+        engine = AsrEngine.NAWAH,
+        displayName = "Test nawah",
+        url = "https://example.invalid/nawah-bundle",
+        sha256 = "d".repeat(64),
+        downloadBytes = 100L,
+        installedBytes = 100L,
+        format = AsrModelFormat.NAWAH_ONNX_BUNDLE,
+        files = listOf(
+            AsrModelFile(name = "encoder.int8.onnx", url = "", sha256 = "", bytes = 61_802_504L),
+            AsrModelFile(name = "decoder.onnx", url = "", sha256 = "", bytes = 8_381_676L),
+            AsrModelFile(name = "joiner.onnx", url = "", sha256 = "", bytes = 1_585_012L),
+            AsrModelFile(name = "config.json", url = "", sha256 = "", bytes = 9_689L),
+            AsrModelFile(name = "tokenizer_bpe1024.json", url = "", sha256 = "", bytes = 51_514L)
+        )
     )
 
     @org.junit.Before
@@ -114,56 +122,42 @@ class ModelStoreTest {
     }
 
     @Test
-    fun `a matching manifest and GGML file report installed`() {
-        store.installedModelFile(whisperModel.id).parentFile?.mkdirs()
-        store.installedModelFile(whisperModel.id).writeBytes(ByteArray(128))
-        store.writeManifest(whisperModel.id, manifestFor(whisperModel, whisperModel.sha256))
+    fun `a partial Nawah bundle download reports the bytes on disk`() {
+        store.bundleDownloadFile(nawahModel.id, "encoder.int8.onnx").parentFile?.mkdirs()
+        store.bundleDownloadFile(nawahModel.id, "encoder.int8.onnx").writeBytes(ByteArray(10))
+        store.bundleDownloadFile(nawahModel.id, "decoder.onnx").writeBytes(ByteArray(5))
 
-        val status = store.status(whisperModel)
+        val status = store.status(nawahModel)
+
+        assertFalse(status.installed)
+        assertTrue(status.isPartiallyDownloaded)
+        assertEquals(15L, status.partialBytes)
+    }
+
+    @Test
+    fun `a matching manifest and Nawah bundle report installed`() {
+        store.extractedDir(nawahModel.id).mkdirs()
+        File(store.extractedDir(nawahModel.id), "encoder.int8.onnx")
+            .writeBytes(ByteArray(100))
+        store.writeManifest(nawahModel.id, manifestFor(nawahModel, nawahModel.sha256))
+
+        val status = store.status(nawahModel)
 
         assertTrue(status.installed)
-        assertEquals(128L, status.installedBytes)
+        assertEquals(100L, status.installedBytes)
         assertEquals(
-            store.installedModelFile(whisperModel.id).absolutePath,
+            store.extractedDir(nawahModel.id).absolutePath,
             store.installedPath(
-                whisperModel.id,
-                whisperModel.sha256,
-                AsrModelFormat.WHISPER_GGML
+                nawahModel.id,
+                nawahModel.sha256,
+                AsrModelFormat.NAWAH_ONNX_BUNDLE
             )?.absolutePath
         )
-        assertNull(
-            store.installedPath(whisperModel.id, whisperModel.sha256, AsrModelFormat.VOSK_ZIP)
-        )
     }
 
-    @Test
-    fun `a whisper manifest without the GGML file is not installed`() {
-        store.writeManifest(whisperModel.id, manifestFor(whisperModel, whisperModel.sha256))
-
-        assertFalse(store.status(whisperModel).installed)
-        assertNull(
-            store.installedPath(
-                whisperModel.id,
-                whisperModel.sha256,
-                AsrModelFormat.WHISPER_GGML
-            )
-        )
-    }
-
-    @Test
-    fun `a whisper file with a different checksum is not trusted`() {
-        store.installedModelFile(whisperModel.id).parentFile?.mkdirs()
-        store.installedModelFile(whisperModel.id).writeBytes(ByteArray(128))
-        store.writeManifest(whisperModel.id, manifestFor(whisperModel, "d".repeat(64)))
-
-        assertFalse(store.status(whisperModel).installed)
-        assertNull(
-            store.installedPath(
-                whisperModel.id,
-                whisperModel.sha256,
-                AsrModelFormat.WHISPER_GGML
-            )
-        )
+    @Test(expected = IllegalArgumentException::class)
+    fun `bundle download names cannot escape the model directory`() {
+        store.bundleDownloadFile(nawahModel.id, "../escape.onnx")
     }
 
     private fun manifest(sha256: String) = manifestFor(model, sha256)

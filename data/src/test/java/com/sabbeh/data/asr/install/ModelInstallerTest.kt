@@ -1,7 +1,9 @@
 package com.sabbeh.data.asr.install
 
+import com.sabbeh.core.model.AsrEngine
 import com.sabbeh.data.asr.store.ModelStore
 import com.sabbeh.domain.asr.AsrDownloadError
+import com.sabbeh.domain.asr.AsrModelFile
 import com.sabbeh.domain.asr.AsrModelFormat
 import com.sabbeh.domain.asr.AsrModelInfo
 import java.io.File
@@ -23,6 +25,10 @@ class ModelInstallerTest {
 
     private lateinit var store: ModelStore
     private val clockMillis = 1_700_000_000_000L
+
+    private companion object {
+        const val BUNDLE_ID = "nawah-model-test"
+    }
 
     @org.junit.Before
     fun setUp() {
@@ -110,67 +116,97 @@ class ModelInstallerTest {
     }
 
     @Test
-    fun `a verified GGML file is moved into place and recorded`() {
-        val bin = File(temp.root, "model.bin").apply {
-            writeBytes(ByteArray(128) { index -> index.toByte() })
-        }
-        val model = whisperModelFor(bin)
+    fun `a verified Nawah bundle is moved into place and its downloads removed`() {
+        val files = mapOf(
+            "encoder.int8.onnx" to ByteArray(64) { 1 },
+            "decoder.onnx" to ByteArray(32) { 2 },
+            "config.json" to "{}".toByteArray()
+        )
+        val model = bundleModel(files)
 
-        val result = installer().install(bin, model)
+        val result = installer().installBundle(model)
 
         assertTrue(result is ModelInstaller.Result.Installed)
-        assertEquals(
-            128L,
-            (result as ModelInstaller.Result.Installed).installedBytes
-        )
-        assertTrue(store.installedModelFile(model.id).isFile)
-        assertFalse(bin.exists())
-        assertFalse(store.downloadFile(model.id).exists())
-        assertNull(store.extractionTempDir(model.id).takeIf { it.exists() })
+        assertEquals(98L, (result as ModelInstaller.Result.Installed).installedBytes)
+        files.keys.forEach { name ->
+            assertTrue(File(store.extractedDir(model.id), name).isFile)
+            assertFalse(store.bundleDownloadFile(model.id, name).exists())
+        }
+        assertNotNull(store.readManifest(model.id))
+        assertFalse(File(store.modelDir(model.id), ModelStore.BUNDLE_DOWNLOAD_DIR).exists())
 
         val status = store.status(model)
         assertTrue(status.installed)
-        assertEquals(128L, status.installedBytes)
-        assertEquals(java.time.Instant.ofEpochMilli(clockMillis), status.verifiedAt)
-        assertEquals(
-            store.installedModelFile(model.id).absolutePath,
-            store.installedPath(model.id, model.sha256, AsrModelFormat.WHISPER_GGML)?.absolutePath
+        assertEquals(98L, status.installedBytes)
+        assertNull(status.partialBytes)
+    }
+
+    @Test
+    fun `a Nawah bundle with one bad file keeps the verified files and installs nothing`() {
+        val files = mapOf(
+            "encoder.int8.onnx" to ByteArray(64) { 1 },
+            "decoder.onnx" to ByteArray(32) { 2 }
         )
-    }
+        val model = bundleModel(files)
+        // Same length, different content, so only the per-file checksum rejects it.
+        store.bundleDownloadFile(model.id, "decoder.onnx").writeBytes(ByteArray(32) { 9 })
 
-    @Test
-    fun `reinstalling a GGML file replaces the previous model`() {
-        val first = File(temp.root, "first.bin").apply { writeBytes(ByteArray(32) { 1 }) }
-        val firstModel = whisperModelFor(first)
-        assertTrue(installer().install(first, firstModel) is ModelInstaller.Result.Installed)
-
-        val second = File(temp.root, "second.bin").apply { writeBytes(ByteArray(64) { 2 }) }
-        val secondModel = whisperModelFor(second).copy(id = firstModel.id)
-        assertTrue(installer().install(second, secondModel) is ModelInstaller.Result.Installed)
-
-        val installed = store.installedModelFile(firstModel.id)
-        assertEquals(64L, installed.length())
-        assertArrayEquals(ByteArray(64) { 2 }, installed.readBytes())
-    }
-
-    @Test
-    fun `a GGML checksum mismatch removes the download and installs nothing`() {
-        val bin = File(temp.root, "model.bin").apply { writeBytes(ByteArray(64) { 3 }) }
-        val model = whisperModelFor(bin).copy(sha256 = "0".repeat(64))
-
-        val result = installer().install(bin, model)
+        val result = installer().installBundle(model)
 
         assertEquals(
             AsrDownloadError.CHECKSUM_MISMATCH,
             (result as ModelInstaller.Result.Failure).error
         )
-        assertFalse(bin.exists())
-        assertFalse(store.installedModelFile(model.id).exists())
+        assertEquals("decoder.onnx", result.detail)
+        assertFalse(store.bundleDownloadFile(model.id, "decoder.onnx").exists())
+        assertTrue(store.bundleDownloadFile(model.id, "encoder.int8.onnx").isFile)
+        assertFalse(store.extractedDir(model.id).exists())
         assertNull(store.readManifest(model.id))
+    }
+
+    @Test
+    fun `a Nawah bundle without space fails before staging and keeps its downloads`() {
+        val model = bundleModel(mapOf("encoder.int8.onnx" to ByteArray(16) { 1 }))
+
+        val result = installer(freeSpace = { 0L }).installBundle(model)
+
+        assertEquals(
+            AsrDownloadError.INSUFFICIENT_SPACE,
+            (result as ModelInstaller.Result.Failure).error
+        )
+        assertTrue(store.bundleDownloadFile(model.id, "encoder.int8.onnx").isFile)
+        assertFalse(store.extractedDir(model.id).exists())
     }
 
     private fun installer(freeSpace: (File) -> Long = { Long.MAX_VALUE }) =
         ModelInstaller(store, freeSpaceProvider = freeSpace, clock = { clockMillis })
+
+    /** Stages [files] as finished bundle downloads and pins their real checksums. */
+    private fun bundleModel(files: Map<String, ByteArray>): AsrModelInfo {
+        val modelFiles = files.map { (name, bytes) ->
+            val staged = store.bundleDownloadFile(BUNDLE_ID, name).apply {
+                parentFile?.mkdirs()
+                writeBytes(bytes)
+            }
+            AsrModelFile(
+                name = name,
+                url = "https://example.invalid/$name",
+                sha256 = ModelInstaller.sha256Of(staged),
+                bytes = bytes.size.toLong()
+            )
+        }
+        return AsrModelInfo(
+            id = BUNDLE_ID,
+            engine = AsrEngine.NAWAH,
+            displayName = "Test Nawah bundle",
+            url = "https://example.invalid/bundle",
+            sha256 = "e".repeat(64),
+            downloadBytes = modelFiles.sumOf { it.bytes },
+            installedBytes = modelFiles.sumOf { it.bytes },
+            format = AsrModelFormat.NAWAH_ONNX_BUNDLE,
+            files = modelFiles
+        )
+    }
 
     private fun modelFor(zip: File): AsrModelInfo = AsrModelInfo(
         id = "vosk-model-test",
@@ -180,17 +216,6 @@ class ModelInstallerTest {
         sha256 = ModelInstaller.sha256Of(zip),
         downloadBytes = zip.length(),
         installedBytes = 1_000
-    )
-
-    private fun whisperModelFor(bin: File): AsrModelInfo = AsrModelInfo(
-        id = "whisper-model-test",
-        engine = com.sabbeh.core.model.AsrEngine.WHISPER,
-        displayName = "Test whisper model",
-        url = "https://example.invalid/model.bin",
-        sha256 = ModelInstaller.sha256Of(bin),
-        downloadBytes = bin.length(),
-        installedBytes = 1_000,
-        format = AsrModelFormat.WHISPER_GGML
     )
 
     private fun modelZip(vararg entries: Pair<String, String>): File {

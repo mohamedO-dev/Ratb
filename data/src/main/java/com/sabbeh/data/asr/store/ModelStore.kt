@@ -14,7 +14,8 @@ import kotlinx.serialization.json.Json
  * ```
  * <root>/<modelId>/download.zip     pinned archive, removed after install
  * <root>/<modelId>/download.json    resume metadata, removed after install
- * <root>/<modelId>/model/           extracted Vosk model (passed to Model)
+ * <root>/<modelId>/downloads/<f>    pinned files for a multi-file bundle
+ * <root>/<modelId>/model/           extracted Vosk archive or Nawah ONNX bundle
  * <root>/<modelId>/manifest.json    install record and checksum
  * <root>/<modelId>/extract/         transient extraction directory
  * ```
@@ -31,11 +32,17 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
     fun downloadMetadataFile(modelId: String): File =
         File(modelDir(modelId), DOWNLOAD_METADATA_FILE)
 
+    fun bundleDownloadFile(modelId: String, name: String): File {
+        require(File(name).name == name) { "Bundle file name must not contain a path" }
+        return File(File(modelDir(modelId), BUNDLE_DOWNLOAD_DIR), name)
+    }
+
+    fun bundleDownloadMetadataFile(modelId: String, name: String): File =
+        File(bundleDownloadFile(modelId, name).parentFile, "$name.json")
+
     fun manifestFile(modelId: String): File = File(modelDir(modelId), MANIFEST_FILE)
 
     fun extractedDir(modelId: String): File = File(modelDir(modelId), EXTRACTED_DIR)
-
-    fun installedModelFile(modelId: String): File = File(modelDir(modelId), MODEL_FILE)
 
     fun extractionTempDir(modelId: String): File = File(modelDir(modelId), TEMP_EXTRACT_DIR)
 
@@ -59,9 +66,13 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
     fun status(model: AsrModelInfo): AsrModelStatus {
         val manifest = readManifest(model.id)
         val installedPath = installedPathFor(model, manifest)
-        val partial = downloadFile(model.id)
-            .takeIf { it.isFile && it.length() > 0 }
-            ?.length()
+        val partial = if (model.files.isEmpty()) {
+            downloadFile(model.id).takeIf { it.isFile && it.length() > 0 }?.length()
+        } else {
+            model.files.sumOf { file ->
+                bundleDownloadFile(model.id, file.name).takeIf(File::isFile)?.length() ?: 0L
+            }.takeIf { it > 0 }
+        }
 
         return AsrModelStatus(
             model = model,
@@ -89,7 +100,7 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
         }
     }
 
-    /** Absolute path to the installed artifact: a directory for Vosk, a file for whisper. */
+    /** Absolute path to the installed artifact: a directory for Vosk and Nawah. */
     fun installedPath(modelId: String, expectedSha256: String, format: AsrModelFormat): File? =
         installedPathFor(modelId, expectedSha256, format, readManifest(modelId))
 
@@ -109,8 +120,9 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
             return null
         }
         return when (format) {
-            AsrModelFormat.VOSK_ZIP -> extractedDir(modelId).takeIf(File::isDirectory)
-            AsrModelFormat.WHISPER_GGML -> installedModelFile(modelId).takeIf(File::isFile)
+            AsrModelFormat.VOSK_ZIP,
+            AsrModelFormat.NAWAH_ONNX_BUNDLE ->
+                extractedDir(modelId).takeIf(File::isDirectory)
         }
     }
 
@@ -119,7 +131,7 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
         const val DOWNLOAD_METADATA_FILE = "download.json"
         const val MANIFEST_FILE = "manifest.json"
         const val EXTRACTED_DIR = "model"
-        const val MODEL_FILE = "model.bin"
+        const val BUNDLE_DOWNLOAD_DIR = "downloads"
         private const val TEMP_EXTRACT_DIR = "extract"
 
         private val DefaultJson = Json {

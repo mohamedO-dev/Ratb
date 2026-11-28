@@ -2,7 +2,7 @@ package com.sabbeh.data.asr.capture
 
 /**
  * Growable short buffer for one utterance. It avoids boxing every PCM sample
- * while still producing an exact snapshot for whisper.cpp.
+ * while still producing an exact snapshot for the on-device decoders.
  */
 class PcmBuffer(initialCapacity: Int = INITIAL_CAPACITY) {
     private var samples = ShortArray(initialCapacity.coerceAtLeast(1))

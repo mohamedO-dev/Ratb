@@ -1,0 +1,82 @@
+{
+  "engine": "nawah-onnx/onnxruntime",
+  "label": "nawah-onnx-desktop",
+  "model": "Nawah-ASR-60M-Max-Arabic-ONNX",
+  "modelBytes": 61802504,
+  "modelLoadMillis": 651.9,
+  "host": "desktop",
+  "samples": [
+    {
+      "id": "001002",
+      "text": "الحمد لله رب العالمين",
+      "decodeMillis": 82.643237999946,
+      "durationSeconds": 5.5336875
+    },
+    {
+      "id": "103002",
+      "text": "إن الإنسان لفي خسر",
+      "decodeMillis": 73.85760099987237,
+      "durationSeconds": 5.7393125
+    },
+    {
+      "id": "103003",
+      "text": "الا الذين آمنوا وعملوا الصالحات وتواصوا بالحق وتواصوا بالصبر",
+      "decodeMillis": 167.1367899998586,
+      "durationSeconds": 12.494125
+    },
+    {
+      "id": "108002",
+      "text": "فصل لربك وانحر",
+      "decodeMillis": 47.4922780003908,
+      "durationSeconds": 3.5043125
+    },
+    {
+      "id": "108003",
+      "text": "ان شانئك هو الابتر",
+      "decodeMillis": 67.24328399923252,
+      "durationSeconds": 5.1921875
+    },
+    {
+      "id": "112002",
+      "text": "الله الصمد",
+      "decodeMillis": 36.02835099991353,
+      "durationSeconds": 2.4858125
+    },
+    {
+      "id": "112003",
+      "text": "لم يلد ولم يولد",
+      "decodeMillis": 42.83045400006813,
+      "durationSeconds": 2.917
+    },
+    {
+      "id": "112004",
+      "text": "ولم يكن له كفوا أحد",
+      "decodeMillis": 63.410382000256504,
+      "durationSeconds": 4.8045625
+    },
+    {
+      "id": "113002",
+      "text": "من شر ما خلق",
+      "decodeMillis": 49.04843799977243,
+      "durationSeconds": 3.5918125
+    },
+    {
+      "id": "113003",
+      "text": "ومن شر غاسق إذا وقب",
+      "decodeMillis": 66.65415899988147,
+      "durationSeconds": 4.9889375
+    },
+    {
+      "id": "114002",
+      "text": "ملك الناس",
+      "decodeMillis": 65.89671100027772,
+      "durationSeconds": 5.2115
+    },
+    {
+      "id": "114003",
+      "text": "إله الناس",
+      "decodeMillis": 66.98766799945588,
+      "durationSeconds": 5.292375
+    }
+  ]
+}

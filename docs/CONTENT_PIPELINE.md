@@ -1,27 +1,33 @@
 # Content pipeline and review gate
 
-## Current state (M2)
+## Current state
 
 - The importer, preview/validation flow, transactional writer, search, and
   repository layer are implemented.
-- A **3-zekr debug-only sample** is bundled under `data/src/debug/assets/`.
-  It is copied verbatim from the candidate dataset, labelled in the UI, and
-  attributed in [`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md). Release builds do
-  not include the asset.
-- **The full book is still not bundled.** Release use remains blocked on
-  qualified review.
-- There is no content-update UI in M2. The seed loader only creates the sample
-  when its `bundledKey` is absent; it never overwrites existing content.
+- The full **Hisn al-Muslim bundle (132 chapters, 309 azkar)** ships in
+  `data/src/main/assets/content/` and is seeded once at startup as a read-only
+  book (`bundledKey = hisn_al_muslim`). Provenance, checksums, and attribution
+  are in [`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md).
+- Bundling was an explicit product decision to make the Azkar section usable;
+  it does **not** satisfy the review gate below. The text is still
+  `reviewStatus: unreviewed`.
+- The category grid reads the chapter titles, the category screen shows each
+  zekr with its repeat count and hadith reference, and tapping a card counts
+  the repetitions locally.
+- There is no content-update UI. The seed loader creates the book when its
+  `bundledKey` is absent and refreshes it in place when the asset's
+  `contentVersion` is newer than the stored one; azkar are matched by source key
+  so their ids and reading progress survive. It also removes the older
+  three-zekr debug sample if found.
 
-Candidate source under evaluation:
+Source:
 
-- Repository: <https://github.com/asellam/HisnElMuslim>
+- Repository: <https://github.com/asellam/HisnElMuslim> (MIT)
 - Upstream commit:
   `872764ca013116c905f7fc9c3dc972c27cd37d4a`
 - `hisn.json` SHA-256:
   `b30a448ef40184b0422c40bd3c372bf2b25bfb5b0539fd3699e6b4fba9459d80`
-- Declared license: MIT (`LICENSE.md` in that repository)
-- Contents: 133 chapters, per-zekr repeat counts and references
+- Contents: 132 chapters, per-zekr repeat counts and references
 - Audio URLs in the upstream project are **not** included
 - Status: **not approved for release**; qualified review is still required
 

@@ -41,26 +41,36 @@ class AsrModelCatalogTest {
                     assertTrue(model.url.endsWith(".zip"))
                     assertTrue(model.installedBytes > model.downloadBytes)
                 }
-                AsrModelFormat.WHISPER_GGML -> {
-                    assertEquals(AsrEngine.WHISPER, model.engine)
-                    assertTrue(model.url.endsWith(".bin"))
-                    assertEquals(model.downloadBytes, model.installedBytes)
+                AsrModelFormat.NAWAH_ONNX_BUNDLE -> {
+                    assertEquals(AsrEngine.NAWAH, model.engine)
+                    assertEquals(model.downloadBytes, model.files.sumOf { it.bytes })
+                    assertTrue(model.files.isNotEmpty())
+                    model.files.forEach { file ->
+                        assertTrue(file.url.startsWith("https://"))
+                        assertEquals(64, file.sha256.length)
+                        assertTrue(file.name.isNotBlank())
+                    }
                 }
             }
         }
     }
 
     @Test
-    fun `default model is whisper small`() {
-        assertEquals(AsrModelCatalog.WhisperSmall, AsrModelCatalog.default)
+    fun `default model is Nawah`() {
+        assertEquals(AsrModelCatalog.NawahSmall, AsrModelCatalog.default)
         assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, AsrModelCatalog.default.id)
-        assertEquals(AsrEngine.WHISPER, AsrModelCatalog.default.engine)
+        assertEquals(AsrEngine.NAWAH, AsrModelCatalog.default.engine)
+    }
+
+    @Test
+    fun `the catalog contains no whisper models`() {
+        assertTrue(AsrModelCatalog.models.none { it.id.startsWith("whisper") })
     }
 
     @Test
     fun `each engine has a default model`() {
-        assertEquals(AsrModelCatalog.WhisperSmall, AsrModelCatalog.defaultFor(AsrEngine.WHISPER))
         assertEquals(AsrModelCatalog.SmallArabic, AsrModelCatalog.defaultFor(AsrEngine.VOSK))
+        assertEquals(AsrModelCatalog.NawahSmall, AsrModelCatalog.defaultFor(AsrEngine.NAWAH))
         assertNull(AsrModelCatalog.defaultFor(AsrEngine.SYSTEM))
     }
 }

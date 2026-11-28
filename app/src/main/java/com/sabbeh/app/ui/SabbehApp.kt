@@ -2,26 +2,27 @@
 
 package com.sabbeh.app.ui
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -32,6 +33,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.sabbeh.app.R
 import com.sabbeh.app.ui.asr.AsrTestScreen
+import com.sabbeh.app.ui.azkar.AzkarCategoryScreen
+import com.sabbeh.app.ui.azkar.AzkarCategoryViewModel
+import com.sabbeh.app.ui.azkar.AzkarGroupScreen
+import com.sabbeh.app.ui.azkar.AzkarGroupViewModel
+import com.sabbeh.app.ui.azkar.AzkarScreen
 import com.sabbeh.app.ui.book.BookDetailScreen
 import com.sabbeh.app.ui.book.BookEditorScreen
 import com.sabbeh.app.ui.importer.ImportScreen
@@ -42,10 +48,8 @@ import com.sabbeh.app.ui.onboarding.OnboardingScreen
 import com.sabbeh.app.ui.reader.ReaderScreen
 import com.sabbeh.app.ui.recite.ReciteScreen
 import com.sabbeh.app.ui.screens.SettingsScreen
-import com.sabbeh.app.ui.session.SessionScreen
-import com.sabbeh.app.ui.stats.StatsScreen
+import com.sabbeh.app.ui.tasbih.TasbihScreen
 import com.sabbeh.app.ui.theme.SabbehTheme
-import com.sabbeh.app.ui.today.TodayScreen
 import com.sabbeh.app.ui.zekr.ZekrEditorScreen
 import com.sabbeh.core.model.AppSettings
 
@@ -65,17 +69,6 @@ fun SabbehApp(
 
     Scaffold(
         modifier = modifier,
-        topBar = {
-            if (!isOnboarding) {
-                SabbehTopBar(
-                    onBack = if (isNested) {
-                        { navController.popBackStack() }
-                    } else {
-                        null
-                    }
-                )
-            }
-        },
         bottomBar = {
             if (!isNested && !isOnboarding) {
                 SabbehBottomBar(
@@ -93,51 +86,52 @@ fun SabbehApp(
             }
         }
     ) { innerPadding ->
-        SabbehNavHost(
-            navController = navController,
-            settings = settings,
-            onUpdateSettings = onUpdateSettings,
-            startDestination = if (settings.onboardingCompleted) {
-                SabbehDestination.TODAY.route
-            } else {
-                ONBOARDING_ROUTE
-            },
-            modifier = Modifier.padding(innerPadding)
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            SabbehNavHost(
+                navController = navController,
+                settings = settings,
+                onUpdateSettings = onUpdateSettings,
+                startDestination = if (settings.onboardingCompleted) {
+                    SabbehDestination.AZKAR.route
+                } else {
+                    ONBOARDING_ROUTE
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = if (isNested) BACK_BUTTON_SPACE else 0.dp)
+            )
+            if (isNested) {
+                BackButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                )
+            }
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SabbehTopBar(onBack: (() -> Unit)?) {
-    TopAppBar(
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.cd_back)
-                    )
-                }
-            }
-        },
-        title = {
-            Column {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = stringResource(R.string.app_tagline),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
+private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.testTag("back_button"),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+        shadowElevation = 2.dp
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.cd_back),
+            modifier = Modifier.padding(8.dp)
         )
-    )
+    }
 }
 
 @Composable
@@ -177,19 +171,51 @@ private fun SabbehNavHost(
             OnboardingScreen(
                 onStart = {
                     onUpdateSettings { it.copy(onboardingCompleted = true) }
-                    navController.navigate(SabbehDestination.TODAY.route) {
+                    navController.navigate(SabbehDestination.AZKAR.route) {
                         popUpTo(ONBOARDING_ROUTE) { inclusive = true }
                     }
                 }
             )
         }
-        composable(SabbehDestination.TODAY.route) {
-            TodayScreen(
-                onStartSession = { navController.navigate(SabbehRoutes.SESSION) }
+        composable(SabbehDestination.AZKAR.route) {
+            AzkarScreen(
+                onCategoryClick = { key ->
+                    navController.navigate(SabbehRoutes.azkarCategory(key))
+                },
+                onGroupClick = { group ->
+                    navController.navigate(SabbehRoutes.azkarGroup(group.name))
+                }
             )
         }
-        composable(SabbehRoutes.SESSION) {
-            SessionScreen(onFinish = { navController.popBackStack() })
+        composable(
+            route = SabbehRoutes.AZKAR_GROUP,
+            arguments = listOf(
+                navArgument(AzkarGroupViewModel.GROUP_ARG) {
+                    type = NavType.StringType
+                }
+            )
+        ) {
+            AzkarGroupScreen(
+                onOpenZekr = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.reader(bookId, zekrId))
+                },
+                zekrFontSizeSp = settings.zekrFontSizeSp
+            )
+        }
+        composable(
+            route = SabbehRoutes.AZKAR_CATEGORY,
+            arguments = listOf(
+                navArgument(AzkarCategoryViewModel.CATEGORY_ARG) {
+                    type = NavType.StringType
+                }
+            )
+        ) {
+            AzkarCategoryScreen(
+                onOpenZekr = { bookId, zekrId ->
+                    navController.navigate(SabbehRoutes.reader(bookId, zekrId))
+                },
+                zekrFontSizeSp = settings.zekrFontSizeSp
+            )
         }
         composable(SabbehDestination.LIBRARY.route) {
             LibraryScreen(
@@ -207,8 +233,8 @@ private fun SabbehNavHost(
                 }
             )
         }
-        composable(SabbehDestination.STATS.route) {
-            StatsScreen()
+        composable(SabbehDestination.TASBIH.route) {
+            TasbihScreen()
         }
         composable(SabbehDestination.SETTINGS.route) {
             SettingsScreen(
@@ -304,6 +330,7 @@ private fun SabbehNavHost(
 }
 
 private const val ONBOARDING_ROUTE = "onboarding"
+private val BACK_BUTTON_SPACE = 48.dp
 
 @Suppress("UnusedPrivateMember")
 @Preview(showBackground = true)

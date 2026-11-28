@@ -17,8 +17,8 @@ telemetry.
 ## Microphone
 
 Recitation checks use the microphone only after you start a recording. Audio is
-processed on-device by the recognizer (Vosk or whisper.cpp) and is not written to
-storage or sent anywhere. The partial/result transcript is compared with the zekr
+processed on-device by the recognizer (the Nawah ONNX graphs or Vosk) and is
+not written to storage or sent anywhere. The partial/result transcript is compared with the zekr
 text to compute a score and is discarded; only that score is saved.
 
 ## Network

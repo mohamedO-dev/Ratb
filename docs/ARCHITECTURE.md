@@ -86,6 +86,9 @@ M5 adds the speech layer:
 
 ```text
 AsrTestScreen → AsrTestViewModel → AsrEngineFactory
+                                     ├── NawahSpeechRecognizerEngine
+                                     │     └── AudioRecord 16 kHz → fbank → ONNX encoder,
+                                     │         decoder, joiner (greedy TDT)
                                      ├── VoskSpeechRecognizerEngine
                                      │     └── AudioRecord 16 kHz → Vosk Recognizer
                                      └── SystemSpeechRecognizerEngine
@@ -100,8 +103,10 @@ Settings → AsrSettingsCard → AsrSettingsViewModel
 
 `SpeechRecognizerEngine` exposes a cold `Flow<AsrEvent>` of `Ready`, `Partial`,
 `Final`, `Amplitude`, `SilenceTimeout`, and `Error`. Capture and model loading
-run on background dispatchers; `VoskModelCache` keeps one native model per path
-and unloads it after an idle timeout. The model download is owned by an
+run on background dispatchers; each engine's model cache (`VoskModelCache`,
+`NawahModelCache`) keeps one loaded model per path and unloads it after the
+shared idle timeout. The Nawah cache loads the fbank graph
+from the APK assets and the three ONNX graphs from the installed bundle. The model download is owned by an
 application-scoped repository so it survives Settings navigation; model files
 are never bundled in the APK. Network is used only by the downloader. See
 [ASR_EVALUATION.md](ASR_EVALUATION.md).

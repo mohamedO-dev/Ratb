@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -270,26 +271,6 @@ private fun ReciteContent(
         )
     }
 
-    if (state.partial.isNotBlank()) {
-        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.recite_partial),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = state.partial,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                )
-            }
-        }
-    }
-
     if (state.hasResult) {
         ResultCard(
             state = state,
@@ -426,28 +407,6 @@ private fun ResultCard(state: ReciteUiState, onRetry: () -> Unit, onDeleteRecord
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Text(
-                text = stringResource(R.string.recite_transcript),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (state.transcriptWords.isEmpty()) {
-                Text(
-                    text = state.transcript?.takeIf(String::isNotBlank)
-                        ?: stringResource(R.string.recite_no_transcript),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            } else {
-                FeedbackText(
-                    words = state.transcriptWords,
-                    hidden = false,
-                    hideLevel = state.settings.defaultHideLevel,
-                    seed = state.zekr?.id.orEmpty(),
-                    showTashkeel = state.settings.showTashkeel,
-                    fontSizeSp = state.settings.zekrFontSizeSp
-                )
-            }
-
             if (state.durationMs > 0) {
                 Text(
                     text = stringResource(R.string.recite_duration, state.durationMs / 1000),
@@ -570,18 +529,23 @@ private fun FeedbackText(
 }
 
 @Composable
-private fun feedbackColors(): Map<WordStatus, Color> = mapOf(
-    WordStatus.MATCHED to MaterialTheme.colorScheme.primary,
-    WordStatus.NEAR_MATCH to MaterialTheme.colorScheme.tertiary,
-    WordStatus.MISSED to MaterialTheme.colorScheme.error,
-    WordStatus.EXTRA to MaterialTheme.colorScheme.outline
-)
+private fun feedbackColors(): Map<WordStatus, Color> {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val green = if (dark) Color(0xFF81C784) else Color(0xFF2E7D32)
+    val amber = if (dark) Color(0xFFFFB74D) else Color(0xFFE65100)
+    return mapOf(
+        WordStatus.MATCHED to green,
+        WordStatus.NEAR_MATCH to amber,
+        WordStatus.MISSED to MaterialTheme.colorScheme.error,
+        WordStatus.EXTRA to MaterialTheme.colorScheme.error
+    )
+}
 
 private fun feedbackStyle(status: WordStatus, colors: Map<WordStatus, Color>): SpanStyle {
     val decoration = when (status) {
         WordStatus.MATCHED -> TextDecoration.None
         WordStatus.NEAR_MATCH -> TextDecoration.Underline
-        WordStatus.MISSED, WordStatus.EXTRA -> TextDecoration.LineThrough
+        WordStatus.MISSED, WordStatus.EXTRA -> TextDecoration.Underline
     }
     return SpanStyle(color = colors.getValue(status), textDecoration = decoration)
 }

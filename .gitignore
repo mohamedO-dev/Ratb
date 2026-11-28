@@ -43,5 +43,11 @@ content/incoming/
 # Local session transcripts
 freebuff-chat-*.md
 
+# AI coding-assistant local state (Freebuff, OpenCode)
+.freebuff/
+.opencode/
+opencode.json
+opencode.jsonc
+
 # Machine-local Gradle daemon JVM criteria
 gradle/gradle-daemon-jvm.properties

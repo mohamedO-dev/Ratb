@@ -3,28 +3,99 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-> **Status: Milestone 9 implemented (2026-11-21).** The app has books/azkar
-> CRUD, Arabic-aware search and import, an offline reader with attached-audio
-> playback, a pure Arabic matcher, and on-device whisper/Vosk recitation checks
-> with per-word feedback. The review scheduler, Today dashboard, recap session,
-> and reminders arrived in M7; browse/playback on Android Auto in M8; and
-> statistics, JSON backup/restore, first-launch onboarding, an R8 release build,
-> and privacy/release docs in M9.
+> **Status: Milestone 9 implemented (2026-11-21), plus the Nawah-ASR ONNX engine
+> (2026-11-23) and the Azkar/Tasbih redesign (2026-11-25).** The app has
+> books/azkar CRUD, Arabic-aware search and import, an offline reader with
+> attached-audio playback, a pure Arabic matcher, and on-device
+> Nawah/Vosk recitation checks with per-word feedback. The bundled
+> Hisn al-Muslim book (132 chapters, 309 azkar) is seeded on first launch. The
+> review scheduler and reminders arrived in M7; browse/playback on Android Auto
+> in M8; and statistics, JSON backup/restore,
+> first-launch onboarding, an R8 release build, and privacy/release docs in M9.
 >
 > **Not release-ready yet:** bundled azkar still need qualified review, release
-> signing is not configured, the M8/M9 device, DHU, accessibility, backup
-> round-trip, and full offline runs are pending, and the optional Nawah-ASR
-> on-device engine is not integrated.
+> signing is not configured, the M8/M9 device, DHU, accessibility, and full
+> offline runs are pending. Nawah runs on x86_64 but has not been measured on
+> arm64 hardware, and its model card declares no license.
+
+## UI changes (2026-11-25)
+
+- **Azkar** is now a grouped category grid in the style of the Adhkar Muslim
+  app: thematic headings (morning/evening, sleep/waking, prayer, food, travel,
+  illness, protection, daily life, nature) sit above the two-column cards, and
+  every category (chapter) is a card with an icon and an azkar count. Opening a
+  category shows its azkar in full with the repeat count and hadith reference;
+  tapping a card counts the repetitions and vibrates, with a longer vibration
+  when the count completes.
+- **Voice azkar.** A fixed bottom-center microphone button on a category turns
+  on continuous listening. The first zekr that still needs repetitions is
+  highlighted, recognized words accumulate across pauses, and a repetition is
+  counted from the live partial decode as soon as the zekr passes (the final
+  transcript is only used when no partial counted it), with haptics and a move
+  to the next zekr. The list slides to the zekr that was just counted.
+  Manual taps and voice share the same counters (kept across rotation);
+  transcripts are never logged or persisted.
+- **Tasbih** replaces the Stats tab: a large tap circle with a dhikr selector
+  (سبحان الله، الحمد لله، الله أكبر، لا إله إلا الله، أستغفر الله…), targets
+  (33/99/100/1000/free), reset, a persisted all-time total, and a short vibration
+  on every tap. A fixed microphone button adds continuous voice counting: the
+  recognized dhikr is selected automatically and counted, with the same haptics
+  as a tap. Counts survive app restarts via app-private preferences; transcripts
+  stay in memory only.
+- The statistics screen was removed with its tab; daily stats and review data
+  keep being written to the database and backup.
+- The full Hisn al-Muslim bundle from the MIT `asellam/HisnElMuslim` dataset is
+  included in `data/src/main/assets/content/` and seeded as a read-only book;
+  see [`docs/CONTENT_MANIFEST.md`](docs/CONTENT_MANIFEST.md). It is still
+  `unreviewed`, so the release content gate is unchanged.
+- `rn0x/Adhkar-json` was reviewed as a possible source but declares no license,
+  so its text was not used; the app follows its category/counter structure.
+
+## UI changes (2026-11-23)
+
+- The **اليوم / Today** tab and the review-session screen were removed. The app
+  now opens on **الأذكار / Azkar**, which groups every zekr by its `category`
+  field: morning, evening, sleep, waking, prayer, ablution, food, travel, and
+  illness have a fixed order, other categories follow alphabetically, and
+  uncategorized azkar come last. Matching ignores tashkeel and hamza variants.
+  Tapping a zekr opens the reader. Review scheduling is kept in the data layer
+  (recite attempts still update progress and stats) but has no session UI until
+  it is re-added.
+- Recite mode now colors the zekr text itself: green for a correct word, amber
+  with an underline for a near match, red for a missed or wrong word. The live
+  and final transcript boxes are gone; scores, counts, and the legend remain.
+
+## What exists in the Nawah ONNX engine
+
+- `AsrEngine.NAWAH` runs the official
+  [Nawah-ASR-60M ONNX export](https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX)
+  (encoder/decoder/joiner, 71.8 MB) through `onnxruntime-android` with the
+  greedy TDT rules from the model card. The model manager handles the five-file
+  bundle: per-file SHA-256, staged install, and cleanup after verification.
+- The published export has no feature graph, so
+  `data/src/main/assets/nawah/fbank.onnx` (Kaldi 128-mel, 344 KB) is bundled and
+  applied to `[-1, 1]` PCM before the encoder.
+- Live partials re-decode only the last 5 s while the VAD reports active speech,
+  every ~300 ms. The final transcript is one decode of the whole utterance; when
+  the last partial already covered a short utterance it is reused, and long
+  utterances are decoded in 20 s chunks with a 0.5 s overlap.
+- Measured on the same twelve Arabic clips: 8.3% WER / 2.7% CER on both desktop
+  ONNX and the API 36 x86_64 emulator, with an emulator RTF of 0.03. See
+  [`docs/ASR_EVALUATION.md`](docs/ASR_EVALUATION.md).
+- Settings lists Nawah first, then Vosk and the system recognizer, and
+  re-selects each engine's default model when the engine changes. Nawah is the
+  shipped default.
 
 ## What exists in M9
 
 - Statistics screen with 30-day totals, streak, learning/mastered counts, recent
-  days, and per-book mastery.
+  days, and per-book mastery. The screen and its tab were removed on
+  2026-11-25; the underlying data and backup are unchanged.
 - Backup and restore: a versioned JSON file (books, azkar, progress, review logs,
   daily stats; audio is not copied) with merge or replace import.
 - First-launch onboarding, and settings are loaded before routing so it does not
   flash for returning users.
-- R8-minified release build (JNI keep rule for whisper) plus
+- R8-minified release build plus
   [`docs/PRIVACY.md`](docs/PRIVACY.md) and
   [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 
@@ -45,37 +116,35 @@ Arabic-first, with no accounts, no backend, and no analytics.
   far repetition with a 1/3/7/14/30/60/120-day ramp, lapse relearning, mastery
   at 90 days, seeded interval fuzz, study-day boundaries, and a session planner
   with per-day new/review caps and in-session `AGAIN` reinsertion.
-- Today dashboard with new/learning/due counts, streak, and reviewed-today
-  count; review session with concealment/reveal, four grades, a summary, and
-  transactional progress + review-log + daily-stat writes.
+- Today dashboard and review session (concealment/reveal, four grades, a
+  summary, transactional progress + review-log + daily-stat writes). The
+  dashboard and session UI were removed on 2026-11-23; the scheduler, planner,
+  and progress/log writes remain in `:core:scheduler` and `:data`.
 - Recitation results now feed the scheduler; scheduler caps, day-start hour,
   reminder hour, and notification opt-in are editable in Settings.
 - Daily WorkManager reminder with a notification channel; Android 13+ permission
   is requested when reminders are enabled.
 
-- whisper.cpp v1.9.5 vendored into `:data` and built through CMake/NDK for
-  `arm64-v8a` and `x86_64`; only the CPU backend is enabled. A JNI wrapper loads
-  the GGML model once, decodes 16 kHz mono PCM16, and releases it through the
-  shared model cache.
-- Whisper is the default engine with `ggml-small-q5_1.bin` (181 MB download).
-  The model catalog carries a format per entry, and the installer handles both
-  Vosk ZIP trees and single-file GGML models.
-- Non-streaming whisper sessions publish throttled partial decodes while
-  capturing and one final decode when the utterance ends. Vosk and the Android
-  system recognizer remain selectable; Vosk is labelled low-accuracy.
-- Recite mode: microphone permission flow, live amplitude/partial transcript,
-  final transcript matched in memory, per-word green/amber/red/gray feedback for
-  expected and transcript words, score, pass indicator, grade, concealment and
-  reveal, and retry. Attempts are saved to the existing review log with
+- On-device recognition ships with Nawah (the default) and Vosk; the Android
+  system recognizer remains selectable with a network/privacy warning. Whisper
+  and its native engine were removed on 2026-11-27.
+- Non-streaming engines publish throttled partial decodes while capturing and
+  one final decode when the utterance ends. Vosk is labelled low-accuracy.
+- Recite mode: microphone permission flow, live amplitude and listening state,
+  final transcript matched in memory, per-word green/amber/red feedback on the
+  zekr text itself, score, pass indicator, grade, concealment and reveal, and
+  retry. Attempts are saved to the existing review log with
   `ReviewMode.RECITE`; transcript text is not persisted.
 - Optional recording retention writes app-private 16 kHz mono WAV files only
   when the setting is enabled. Starting a retry or deleting an attempt removes
   the previous recording, and canceled/failed sessions leave no file behind.
 - ASR settings now filter the model catalog by engine, switch the default model
   when the engine changes, and expose the recording-retention toggle.
-- 188 JVM tests (0 failures), including GGML install/checksum/path handling,
-  WAV writing, PCM buffering, concealment determinism, per-word feedback
-  grouping, and recite ViewModel matching/save/recording flows.
+- 246 JVM tests (0 failures), including ONNX/archive install and checksum
+  handling, WAV writing, PCM buffering, concealment determinism, per-word
+  feedback grouping, azkar category/grouping and voice tracking, tasbih phrase
+  detection, the bundled book parse, and recite ViewModel
+  matching/save/recording flows.
 
 ## What exists in M5
 
@@ -94,16 +163,16 @@ Arabic-first, with no accounts, no backend, and no analytics.
 - `INTERNET`/`ACCESS_NETWORK_STATE`/`RECORD_AUDIO` permissions; network is used
   only for the model download and cleartext traffic stays disabled.
 - `VoskFileTranscriber` + WAV reader for offline evaluation, an instrumented
-  on-device benchmark, and a desktop benchmark for Vosk and whisper.cpp.
+  on-device benchmark, and a desktop benchmark for Vosk.
 - Measured evaluation in [`docs/ASR_EVALUATION.md`](docs/ASR_EVALUATION.md):
-  whisper.cpp small q5_1 wins at 16.7% WER / 5.9% CER, while Vosk small and
-  MGB-2 score 95.8% / 77.1%. M6 default is whisper.cpp small; Vosk stays
-  selectable but is labelled low-accuracy for Quranic recitation.
+  Nawah scores 8.3% WER / 2.7% CER at ~164 ms mean decode on the emulator, while
+  Vosk small and MGB-2 remain low-accuracy for Quranic recitation. Nawah is the
+  shipped default; Vosk stays selectable but is labelled low-accuracy.
 
 ## What exists in M4
 
-- Kotlin + Jetpack Compose Material 3 app with Today, Library, Stats, and
-  Settings destinations.
+- Kotlin + Jetpack Compose Material 3 app with Library and Settings
+  destinations (Today was replaced by Azkar, and Stats by Tasbih).
 - Arabic is the default locale; English is available from Settings. The switch
   is persisted and the activity is recreated with the chosen layout direction.
 - Amiri (display/zekr text) and Noto Naskh Arabic (UI copy) bundled under the
@@ -166,7 +235,8 @@ core:model`; pure modules have no Android dependency. See
 - `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26`
 - Gradle **9.4.1** (wrapper committed)
 - AGP **9.2.0** with built-in Kotlin **2.2.10**
-- Compose BOM **2026.09.00**, Hilt **2.60.1**, Room **2.8.5**
+- Compose BOM **2026.09.00**, Hilt **2.60.1**, Room **2.8.5**,
+  ONNX Runtime Android **1.32.0**
 - KSP **2.2.10-2.0.2**
 - ktlint **14.2.0**, detekt **1.23.8**
 
@@ -209,9 +279,9 @@ repeat, media controls, reader settings, process-restart persistence, and the
 M5 model download/transcription benchmark. The 2026-11-23 M9 pass also covered
 first-launch onboarding and its persistence, the statistics screen, backup
 export plus merge/replace import, the navigation instrumentation test, and an
-R8 release install/launch. M6 recite/whisper flows are covered by JVM tests;
-on-phone whisper latency and memory are still unmeasured because the Xiaomi
-Mi 9T / Android 11 test device continues to reject installs with MIUI
+R8 release install/launch. Recite/recognition flows are covered by JVM tests;
+on-phone Nawah latency and memory are still unmeasured on arm64 because the
+Xiaomi Mi 9T / Android 11 test device continues to reject installs with MIUI
 `INSTALL_FAILED_USER_RESTRICTED` while locked. Specify `ANDROID_SERIAL` when
 more than one device is connected.
 
