@@ -1,21 +1,41 @@
 package com.sabbeh.app.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.TextDecrease
+import androidx.compose.material.icons.outlined.TextIncrease
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.sabbeh.app.R
+import com.sabbeh.core.model.AppSettings
 
 /** Font sizes offered for zekr text, smallest to largest. */
-val ZEKR_FONT_SIZE_OPTIONS = listOf(20, 35, 50, 70, 90)
+val ZEKR_FONT_SIZE_OPTIONS = listOf(
+    AppSettings.MIN_FONT_SIZE_SP,
+    22,
+    AppSettings.DEFAULT_FONT_SIZE_SP,
+    28,
+    34,
+    AppSettings.MAX_FONT_SIZE_SP
+)
 
 /**
- * Two buttons — a small ض to shrink the text and a large ض to enlarge it —
- * stepping through the five supported sizes without showing any number.
+ * Two clearly labelled buttons for stepping through the supported zekr text
+ * sizes. The decrease/increase icons make the action obvious at a glance,
+ * while the disabled state shows when the smallest or largest size is reached.
  */
 @Composable
 fun ZekrFontSizePicker(
@@ -32,21 +52,41 @@ fun ZekrFontSizePicker(
     }
 
     Row(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        OutlinedButton(
+        FilledTonalButton(
             onClick = { onFontSizeChange(ZEKR_FONT_SIZE_OPTIONS[currentIndex - 1]) },
-            enabled = currentIndex > 0
+            enabled = currentIndex > 0,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 52.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Text(text = "ض", fontSize = 16.sp)
+            Icon(
+                imageVector = Icons.Outlined.TextDecrease,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(text = stringResource(R.string.reader_font_smaller))
         }
-        OutlinedButton(
+        FilledTonalButton(
             onClick = { onFontSizeChange(ZEKR_FONT_SIZE_OPTIONS[currentIndex + 1]) },
-            enabled = currentIndex < lastIndex
+            enabled = currentIndex < lastIndex,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 52.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Text(text = "ض", fontSize = 30.sp)
+            Icon(
+                imageVector = Icons.Outlined.TextIncrease,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(text = stringResource(R.string.reader_font_larger))
         }
     }
 }

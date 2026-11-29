@@ -50,12 +50,14 @@ data class TasbihVoiceUiState(
 )
 
 data class TasbihUiState(
-    val count: Int = 0,
-    val total: Int = 0,
+    val counts: Map<Int, Int> = emptyMap(),
     val target: Int? = DEFAULT_TARGET,
     val phraseIndex: Int = 0,
     val voice: TasbihVoiceUiState = TasbihVoiceUiState()
 ) {
+    /** Repetitions for the selected phrase only; every phrase counts on its own. */
+    val count: Int get() = counts[phraseIndex] ?: 0
+
     val isComplete: Boolean get() = target != null && count >= target
 
     companion object {
@@ -111,18 +113,18 @@ constructor(
         val next = if (target != null && current.count >= target) 1 else current.count + 1
         val completed = target != null && next >= target
         _uiState.value = current.copy(
-            count = next,
-            total = current.total + 1,
+            counts = current.counts + (current.phraseIndex to next),
             voice = current.voice.copy(outcome = null)
         )
         save()
         return completed
     }
 
+    /** Resets the selected phrase only; the other counters keep their values. */
     fun reset() {
         val current = _uiState.value
         _uiState.value = current.copy(
-            count = 0,
+            counts = current.counts - current.phraseIndex,
             voice = current.voice.copy(outcome = null)
         )
         save()
@@ -393,11 +395,10 @@ constructor(
         _uiState.update { state -> state.copy(voice = transform(state.voice)) }
     }
 
+    /** Counters are intentionally not stored, so each session starts from zero. */
     private fun load(): TasbihUiState {
         val storedTarget = prefs.getInt(KEY_TARGET, TasbihUiState.DEFAULT_TARGET)
         return TasbihUiState(
-            count = prefs.getInt(KEY_COUNT, 0).coerceAtLeast(0),
-            total = prefs.getInt(KEY_TOTAL, 0).coerceAtLeast(0),
             target = storedTarget.takeIf { it != TasbihUiState.FREE_TARGET },
             phraseIndex = prefs.getInt(KEY_PHRASE, 0).coerceAtLeast(0)
         )
@@ -406,8 +407,6 @@ constructor(
     private fun save() {
         val state = _uiState.value
         prefs.edit()
-            .putInt(KEY_COUNT, state.count)
-            .putInt(KEY_TOTAL, state.total)
             .putInt(KEY_TARGET, state.target ?: TasbihUiState.FREE_TARGET)
             .putInt(KEY_PHRASE, state.phraseIndex)
             .apply()
@@ -431,8 +430,6 @@ constructor(
 
     private companion object {
         const val PREFS_NAME = "tasbih_counter"
-        const val KEY_COUNT = "count"
-        const val KEY_TOTAL = "total"
         const val KEY_TARGET = "target"
         const val KEY_PHRASE = "phrase"
         const val EFFECT_BUFFER = 8

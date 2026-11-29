@@ -24,7 +24,7 @@ enum class AsrEngine {
 /** User-facing settings, including the scheduler caps and study-day boundary. */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val zekrFontSizeSp: Int = 50,
+    val zekrFontSizeSp: Int = DEFAULT_FONT_SIZE_SP,
     val showTashkeel: Boolean = true,
     val defaultHideLevel: HideLevel = HideLevel.SHOW_ALL,
     val playbackSpeed: Float = 1.0f,
@@ -40,10 +40,12 @@ data class AppSettings(
     val onboardingCompleted: Boolean = false
 ) {
     companion object {
-        const val MIN_FONT_SIZE_SP = 20
-        const val MAX_FONT_SIZE_SP = 90
-        const val MIN_UI_FONT_SCALE = 0.7f
-        const val UI_FONT_SCALE_PER_SP = 0.01f
+        const val DEFAULT_FONT_SIZE_SP = 24
+        const val MIN_FONT_SIZE_SP = 18
+        const val MAX_FONT_SIZE_SP = 40
+        const val MIN_UI_FONT_SCALE = 0.97f
+        const val MAX_UI_FONT_SCALE = 1.08f
+        const val UI_FONT_SCALE_PER_SP = 0.005f
         const val MIN_PLAYBACK_SPEED = 0.5f
         const val MAX_PLAYBACK_SPEED = 2.0f
         const val DEFAULT_ASR_MODEL_ID = "nawah-asr-60m-int8"
@@ -69,12 +71,14 @@ data class AppSettings(
     }
 
     /**
-     * Uniform scale for the whole app typography: 0.7 at the smallest font
-     * setting up to 1.4 at the largest, with 1.0 around 50 sp.
+     * Gentle scale for the app typography: 0.97 at the smallest zekr size,
+     * 1.0 at the default 24 sp, and 1.08 at the largest. Zekr text uses
+     * [zekrFontSizeSp] directly, so it stays a readable step above UI copy
+     * without overpowering it or letting the UI shrink or grow too far.
      */
     val uiFontScale: Float
-        get() = MIN_UI_FONT_SCALE +
-            (zekrFontSizeSp - MIN_FONT_SIZE_SP) * UI_FONT_SCALE_PER_SP
+        get() = (1f + (zekrFontSizeSp - DEFAULT_FONT_SIZE_SP) * UI_FONT_SCALE_PER_SP)
+            .coerceIn(MIN_UI_FONT_SCALE, MAX_UI_FONT_SCALE)
 
     fun sanitized(): AppSettings = copy(
         zekrFontSizeSp = zekrFontSizeSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP),

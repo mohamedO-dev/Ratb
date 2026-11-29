@@ -139,6 +139,8 @@
     <string name="reader_attached_audio_generic">ملف صوتي مرفق</string>
     <string name="reader_settings_title">إعدادات القراءة</string>
     <string name="reader_font_size">حجم الخط</string>
+    <string name="reader_font_smaller">تصغير</string>
+    <string name="reader_font_larger">تكبير</string>
     <string name="reader_show_tashkeel">إظهار التشكيل</string>
     <string name="reader_hide_level">مستوى الإخفاء</string>
     <string name="reader_playback_speed">سرعة التشغيل</string>
@@ -311,7 +313,6 @@
     <string name="tasbih_complete">تم الهدف — اضغط للبدء من جديد.</string>
     <string name="tasbih_target_progress">الهدف %1$d</string>
     <string name="tasbih_free">حر</string>
-    <string name="tasbih_total">المجموع الكلي: %1$d</string>
     <string name="tasbih_target_label">الهدف</string>
     <string name="tasbih_reset">تصفير</string>
     <string name="tasbih_count_description">التسبيح، العدد %1$d</string>

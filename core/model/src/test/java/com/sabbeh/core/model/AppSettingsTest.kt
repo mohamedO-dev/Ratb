@@ -81,13 +81,13 @@ class AppSettingsTest {
         )
         assertEquals(
             1f,
-            AppSettings.Default.copy(zekrFontSizeSp = 50).uiFontScale,
+            AppSettings.Default
+                .copy(zekrFontSizeSp = AppSettings.DEFAULT_FONT_SIZE_SP)
+                .uiFontScale,
             0.001f
         )
         assertEquals(
-            AppSettings.MIN_UI_FONT_SCALE +
-                (AppSettings.MAX_FONT_SIZE_SP - AppSettings.MIN_FONT_SIZE_SP) *
-                AppSettings.UI_FONT_SCALE_PER_SP,
+            AppSettings.MAX_UI_FONT_SCALE,
             AppSettings.Default
                 .copy(zekrFontSizeSp = AppSettings.MAX_FONT_SIZE_SP)
                 .uiFontScale,

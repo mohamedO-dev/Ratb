@@ -60,6 +60,20 @@ class SettingsMapperTest {
     }
 
     @Test
+    fun `the old 50 sp default migrates to the new default`() {
+        val preferences =
+            mutablePreferencesOf(
+                androidx.datastore.preferences.core
+                    .intPreferencesKey("zekr_font_size_sp") to 50
+            )
+
+        assertEquals(
+            AppSettings.DEFAULT_FONT_SIZE_SP,
+            SettingsMapper.fromPreferences(preferences).zekrFontSizeSp
+        )
+    }
+
+    @Test
     fun `stored whisper preferences migrate to Nawah`() {
         val preferences =
             mutablePreferencesOf(

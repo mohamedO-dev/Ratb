@@ -29,7 +29,7 @@ internal object SettingsMapper {
         val defaults = AppSettings.Default
         return AppSettings(
             themeMode = preferences[THEME].toEnumOrDefault(defaults.themeMode),
-            zekrFontSizeSp = preferences[FONT_SIZE] ?: defaults.zekrFontSizeSp,
+            zekrFontSizeSp = preferences[FONT_SIZE].migrateFontSize(defaults.zekrFontSizeSp),
             showTashkeel = preferences[SHOW_TASHKEEL] ?: defaults.showTashkeel,
             defaultHideLevel = preferences[HIDE_LEVEL].toEnumOrDefault(defaults.defaultHideLevel),
             playbackSpeed = preferences[PLAYBACK_SPEED] ?: defaults.playbackSpeed,
@@ -67,4 +67,17 @@ internal object SettingsMapper {
 
     private inline fun <reified T : Enum<T>> String?.toEnumOrDefault(default: T): T =
         this?.let { value -> runCatching { enumValueOf<T>(value) }.getOrNull() } ?: default
+
+    /**
+     * 50 sp was the old default and is now outside the supported range. Treat
+     * it as the new default instead of clamping it to the new maximum, so
+     * existing installs get the more balanced reading size.
+     */
+    private fun Int?.migrateFontSize(default: Int): Int = when (this) {
+        null -> default
+        LEGACY_DEFAULT_FONT_SIZE_SP -> AppSettings.DEFAULT_FONT_SIZE_SP
+        else -> this
+    }
+
+    private const val LEGACY_DEFAULT_FONT_SIZE_SP = 50
 }

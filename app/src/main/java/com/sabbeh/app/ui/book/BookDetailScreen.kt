@@ -50,9 +50,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.R
+import com.sabbeh.app.ui.theme.ZekrFamily
 import com.sabbeh.core.model.Book
 import com.sabbeh.core.model.Zekr
 
@@ -306,7 +308,11 @@ private fun ZekrCard(
             ) {
                 Text(
                     text = zekr.arabicText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = ZekrFamily,
+                        fontSize = 20.sp,
+                        lineHeight = 32.sp
+                    )
                 )
                 zekr.translation?.takeIf(String::isNotBlank)?.let { translation ->
                     Text(

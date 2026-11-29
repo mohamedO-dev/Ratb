@@ -53,9 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
@@ -66,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.R
+import com.sabbeh.app.ui.theme.ZekrFamily
 import com.sabbeh.core.arabic.ArabicConcealment
 import com.sabbeh.core.arabic.ArabicTextFormatter
 import com.sabbeh.core.arabic.FeedbackWord
@@ -550,16 +548,13 @@ private fun feedbackStyle(status: WordStatus, colors: Map<WordStatus, Color>): S
     return SpanStyle(color = colors.getValue(status), textDecoration = decoration)
 }
 
-private fun zekrTextStyle(fontSizeSp: Int): TextStyle {
-    val fontFamily = FontFamily(Font(R.font.amiri_regular, FontWeight.Normal))
-    return TextStyle(
-        fontFamily = fontFamily,
-        fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * LINE_HEIGHT_MULTIPLIER).sp,
-        textAlign = TextAlign.Start,
-        textDirection = TextDirection.Rtl
-    )
-}
+private fun zekrTextStyle(fontSizeSp: Int): TextStyle = TextStyle(
+    fontFamily = ZekrFamily,
+    fontSize = fontSizeSp.sp,
+    lineHeight = (fontSizeSp * LINE_HEIGHT_MULTIPLIER).sp,
+    textAlign = TextAlign.Start,
+    textDirection = TextDirection.Rtl
+)
 
 @Composable
 private fun PermissionCard(

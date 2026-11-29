@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,9 +54,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,8 +66,10 @@ import com.sabbeh.app.ui.common.VoiceLevelBar
 import com.sabbeh.app.ui.common.VoiceMicButton
 import com.sabbeh.app.ui.common.VoicePermissionRow
 import com.sabbeh.app.ui.common.rememberTapVibrator
+import com.sabbeh.app.ui.theme.ZekrFamily
 import com.sabbeh.core.model.AppSettings
 import com.sabbeh.core.model.Zekr
+import kotlinx.coroutines.launch
 
 /**
  * Shared body for the category route and the tabbed group route. The header is
@@ -148,14 +148,34 @@ internal fun AzkarCategoryScaffold(
         ?.takeIf { it.passed }
         ?.let { outcome -> state.zekrs.indexOfFirst { it.id == outcome.zekrId } }
         ?: -1
+    val completedZekrId = state.voice.outcome
+        ?.takeIf { it.passed && it.completedZekr }
+        ?.zekrId
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
-    // Follow the card that was just counted; fall back to the next target while
-    // no repetition has landed yet (for example right after starting voice).
-    LaunchedEffect(state.voice.enabled, countedIndex, targetIndex) {
+    // Follow the card that was just counted; once a zekr is finished, move on
+    // to the next unfinished one. Fall back to the next target while no
+    // repetition has landed yet (for example right after starting voice).
+    LaunchedEffect(state.voice.enabled, countedIndex, completedZekrId, targetIndex) {
         if (!state.voice.enabled) return@LaunchedEffect
-        val index = if (countedIndex >= 0) countedIndex else targetIndex
+        val index = when {
+            completedZekrId != null -> nextIncompleteZekrIndex(
+                state.zekrs,
+                state.counts,
+                completedZekrId
+            )
+            countedIndex >= 0 -> countedIndex
+            else -> targetIndex
+        }
         if (index >= 0) listState.animateScrollToItem(index)
+    }
+
+    // Manual taps use the same rule: when the final repetition lands, slide to
+    // the next zekr that still needs counting.
+    val advanceAfterCount: (String) -> Unit = { zekrId ->
+        val index = nextIncompleteZekrIndex(state.zekrs, state.counts, zekrId)
+        if (index >= 0) scope.launch { listState.animateScrollToItem(index) }
     }
 
     Scaffold(
@@ -246,6 +266,7 @@ internal fun AzkarCategoryScaffold(
                                 state.voice.target?.zekrId == zekr.id,
                             bookTitle = state.bookTitles[zekr.bookId].orEmpty(),
                             onCount = { viewModel.incrementCount(zekr.id) },
+                            onCountCompleted = { advanceAfterCount(zekr.id) },
                             onReset = { viewModel.resetCount(zekr.id) },
                             onOpen = { onOpenZekr(zekr.bookId, zekr.id) }
                         )
@@ -361,6 +382,7 @@ private fun ZekrCounterCard(
     isVoiceTarget: Boolean,
     bookTitle: String,
     onCount: () -> Unit,
+    onCountCompleted: () -> Unit,
     onReset: () -> Unit,
     onOpen: () -> Unit
 ) {
@@ -372,7 +394,12 @@ private fun ZekrCounterCard(
         onClick = {
             if (completed) return@OutlinedCard
             onCount()
-            if (count + 1 >= target) vibrator.complete() else vibrator.tap()
+            if (count + 1 >= target) {
+                vibrator.complete()
+                onCountCompleted()
+            } else {
+                vibrator.tap()
+            }
         },
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(
@@ -428,6 +455,7 @@ private fun ZekrCounterCard(
             Text(
                 text = zekr.arabicText,
                 style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = ZekrFamily,
                     fontSize = fontSizeSp.sp,
                     lineHeight = (fontSizeSp * ZEKR_LINE_HEIGHT_MULTIPLIER).sp
                 ),
@@ -487,6 +515,25 @@ private fun ZekrCounterCard(
     }
 }
 
+/**
+ * Index of the first zekr after [fromId] that still needs repetitions. Used to
+ * move the list forward automatically once a zekr reaches its target. Returns
+ * -1 when [fromId] is unknown or every following zekr is already complete.
+ */
+internal fun nextIncompleteZekrIndex(
+    zekrs: List<Zekr>,
+    counts: Map<String, Int>,
+    fromId: String
+): Int {
+    val start = zekrs.indexOfFirst { it.id == fromId }
+    if (start < 0) return -1
+    return (start + 1 until zekrs.size).firstOrNull { index ->
+        val zekr = zekrs[index]
+        val target = zekr.repeatCount.coerceAtLeast(1)
+        (counts[zekr.id] ?: 0) < target
+    } ?: -1
+}
+
 private fun previewOf(text: String): String {
     val words = text.trim().split(Regex("\\s+"))
     val preview = words.take(VOICE_PREVIEW_WORDS).joinToString(" ")
@@ -495,9 +542,9 @@ private fun previewOf(text: String): String {
 
 @Composable
 private fun voiceTextStyle(): TextStyle = TextStyle(
-    fontFamily = FontFamily(Font(R.font.amiri_regular, FontWeight.Normal)),
-    fontSize = 20.sp,
-    lineHeight = 30.sp,
+    fontFamily = ZekrFamily,
+    fontSize = 22.sp,
+    lineHeight = 34.sp,
     textAlign = TextAlign.Start,
     textDirection = TextDirection.Rtl
 )

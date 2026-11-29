@@ -138,6 +138,8 @@
     <string name="reader_attached_audio_generic">Attached audio file</string>
     <string name="reader_settings_title">Reader settings</string>
     <string name="reader_font_size">Font size</string>
+    <string name="reader_font_smaller">Smaller</string>
+    <string name="reader_font_larger">Larger</string>
     <string name="reader_show_tashkeel">Show tashkeel</string>
     <string name="reader_hide_level">Concealment level</string>
     <string name="reader_playback_speed">Playback speed</string>
@@ -310,7 +312,6 @@
     <string name="tasbih_complete">Target reached — tap to start again.</string>
     <string name="tasbih_target_progress">Target %1$d</string>
     <string name="tasbih_free">Free</string>
-    <string name="tasbih_total">All-time total: %1$d</string>
     <string name="tasbih_target_label">Target</string>
     <string name="tasbih_reset">Reset</string>
     <string name="tasbih_count_description">Tasbih count %1$d</string>

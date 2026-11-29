@@ -258,11 +258,6 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
             )
 
             Text(
-                text = stringResource(R.string.tasbih_total, state.total),
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
                 text = stringResource(R.string.tasbih_target_label),
                 style = MaterialTheme.typography.titleSmall
             )

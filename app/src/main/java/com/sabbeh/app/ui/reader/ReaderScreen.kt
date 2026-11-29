@@ -61,9 +61,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -74,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sabbeh.app.R
 import com.sabbeh.app.audio.PlaybackError
 import com.sabbeh.app.ui.common.ZekrFontSizePicker
+import com.sabbeh.app.ui.theme.ZekrFamily
 import com.sabbeh.core.arabic.ArabicConcealment
 import com.sabbeh.core.arabic.ArabicTextFormatter
 import com.sabbeh.core.model.AppSettings
@@ -304,11 +302,8 @@ private fun ReaderPage(
     } else {
         formattedText
     }
-    val fontFamily = FontFamily(
-        Font(R.font.amiri_regular, FontWeight.Normal)
-    )
     val textStyle = TextStyle(
-        fontFamily = fontFamily,
+        fontFamily = ZekrFamily,
         fontSize = settings.zekrFontSizeSp.sp,
         lineHeight = (settings.zekrFontSizeSp * LINE_HEIGHT_MULTIPLIER).sp,
         textAlign = TextAlign.Start,
