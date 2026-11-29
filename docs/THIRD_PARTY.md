@@ -6,18 +6,20 @@ Only font binaries and their license texts are bundled as app assets.
 
 | Asset | Source | SHA-256 | License |
 |---|---|---|---|
+| IBM Plex Sans Arabic Regular | <https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf> | `6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9` | SIL Open Font License 1.1 |
+| IBM Plex Sans Arabic Medium | <https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf> | `b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74` | SIL Open Font License 1.1 |
+| IBM Plex Sans Arabic SemiBold | <https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf> | `597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467` | SIL Open Font License 1.1 |
+| IBM Plex Sans Arabic Bold | <https://github.com/google/fonts/blob/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf> | `691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f` | SIL Open Font License 1.1 |
 | Amiri Regular | <https://github.com/google/fonts/blob/main/ofl/amiri/Amiri-Regular.ttf> | `ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7` | SIL Open Font License 1.1 |
 | Amiri Bold | <https://github.com/google/fonts/blob/main/ofl/amiri/Amiri-Bold.ttf> | `cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827` | SIL Open Font License 1.1 |
-| Noto Naskh Arabic (variable) | <https://github.com/google/fonts/blob/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf> | `67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f` | SIL Open Font License 1.1 |
 
 License texts are stored in:
 
+- `app/src/main/assets/licenses/OFL-IBMPlexSansArabic.txt`
 - `app/src/main/assets/licenses/OFL-Amiri.txt`
-- `app/src/main/assets/licenses/OFL-NotoNaskhArabic.txt`
 
-The Noto Naskh Arabic file is a variable font. It is registered at several
-weights; platforms that cannot synthesize a requested weight fall back to the
-variable font's default weight.
+IBM Plex Sans Arabic is the UI face (regular, medium, semibold, bold); Amiri is
+used for zekr text (regular and bold). Each weight is a separate static file.
 
 ## Icons and UI libraries
 

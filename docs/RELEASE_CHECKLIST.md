@@ -7,7 +7,10 @@
 - [ ] `./gradlew :app:lintDebug detekt ktlintCheck` is clean.
 - [ ] `./gradlew :app:assembleRelease` succeeds with R8, and the APK/AAB installs
       and launches without a `ClassNotFoundException`/`NoSuchMethodError`.
-- [ ] `versionCode` bumped and `versionName` set in `app/build.gradle.kts`.
+- [ ] `versionCode` bumped and `versionName` set in `app/build.gradle.kts` using
+      the formula in [`VERSIONING.md`](VERSIONING.md).
+- [ ] `CHANGELOG.md` has a heading for the version with today's date, and the
+      commit is tagged `v<versionName>`.
 - [ ] Release signing configured outside the repo (keystore + `signingConfigs`);
       the checked-in build produces an unsigned release build.
 - [ ] Application ID `com.sabbeh.app` confirmed; it cannot change after publish.
@@ -21,7 +24,8 @@
       lists its azkar; tapping a card counts and vibrates, and the count
       completes at the repeat count.
 - [ ] Tasbih: tap counter vibrates on every tap, completes at the target,
-      survives an app restart, and resets without clearing the all-time total.
+      starts from zero after an app restart, keeps a separate count per dhikr,
+      and resets only the selected dhikr.
 - [ ] A recite check updates progress (the Stats screen no longer exists).
 - [ ] Statistics: 30-day counts and per-book progress match the data.
 - [ ] Backup: export, wipe app data, import → library, progress, and stats

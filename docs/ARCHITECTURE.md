@@ -162,7 +162,7 @@ searches books and azkar in parallel, and shows both result groups.
 `AppSettings` in `:core:model` contains validated settings: theme, zekr font
 size, tashkeel visibility, default hide level, playback speed, ASR engine,
 recording retention, notifications, and onboarding completion. `sanitized()`
-clamps values (font size 20–48 sp, playback speed 0.5×–2.0×) and is covered by
+clamps values (font size 18–40 sp, playback speed 0.5×–2.0×) and is covered by
 unit tests. The reader settings sheet and the Settings screen edit the same
 defaults.
 
@@ -189,8 +189,10 @@ bootstrap preference mirrored for startup.
   language split is disabled because both locales are bundled.
 - Material 3 and Compose derive layout direction from the configuration; rows,
   navigation, text alignment, and icons mirror automatically.
-- Amiri is used for display text; Noto Naskh Arabic is used for UI copy. Both are
-  bundled and line heights allow for tashkeel.
+- IBM Plex Sans Arabic is used for UI copy and headings; Amiri is used for zekr
+  text so longer passages stay comfortable to read. Amiri draws visually smaller
+  at the same point size, which keeps zekr text close to the surrounding UI.
+  Line heights allow for tashkeel.
 
 ## Testing
 

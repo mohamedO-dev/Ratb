@@ -1,5 +1,12 @@
 # Handover — Sabbeh after M9 and the Nawah ONNX engine
 
+> **Historical snapshot.** This document describes the working tree as it stood
+> on 2026-11-27. The Nawah engine, the azkar redesign, and the typography and
+> Tasbih changes have since been committed, and the app is at version **0.2.0**
+> (see [`CHANGELOG.md`](CHANGELOG.md) and
+> [`docs/VERSIONING.md`](docs/VERSIONING.md)). Treat the open-items list below as
+> a record of what was outstanding then, not as current status.
+
 > **2026-11-27 update:** Whisper was removed from the app (engine, native build,
 > catalog entries, and UI). Nawah-ASR-60M is the shipped default; Vosk and the
 > system recognizer remain selectable. The historical Whisper notes below are
@@ -116,14 +123,14 @@ Artefacts: `docs/asr-bench-results/nawah-onnx.{json,md}`,
   artifact is shipped or measured yet.
 - M9 gaps are unchanged: "merge" upserts whole daily-stat rows, the streak is
   capped at the 30-day window, no TalkBack/font-scale/rotation/airplane pass,
-  release signing is absent, and `versionCode`/`versionName` are still `1`/`0.1.0`.
+  and release signing is absent. Version numbers were `1`/`0.1.0` at the time of
+  writing and are now `200`/`0.2.0`.
 - `app-release-unsigned.apk` grows to ~230 MB because ONNX Runtime ships four
   ABIs; a Play App Bundle would split them. Not addressed here.
 
 ## Remaining work (in priority order)
 
-1. **Commit the Nawah engine** as its own change (engine, catalog, bundle
-   install, strings, tests, benchmark tooling, docs).
+1. **Commit the Nawah engine** — done in `0f69733`; kept here as history.
 2. **ASR validation.** Nawah is now the default (71.8 MB, 8.3% WER, RTF 0.03 on
    x86_64). It still needs a wider azkar accuracy run and an arm64 latency
    measurement. Candidate models to evaluate next: the Apache-2.0

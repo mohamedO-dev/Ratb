@@ -15,8 +15,10 @@ android {
         applicationId = "com.sabbeh.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // Version scheme and bump steps: docs/VERSIONING.md
+        // versionCode = major * 10000 + minor * 100 + patch
+        versionCode = 200
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

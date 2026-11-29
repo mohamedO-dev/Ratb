@@ -382,7 +382,7 @@ Engines are swappable and selected in settings.
 ### 10.2 Visual and Arabic design
 
 - Material 3, custom palette (deep green/sand/gold), light/dark/system, high contrast.
-- Bundled **Amiri** (OFL) for zekr text and **Noto Naskh Arabic** (OFL) for UI/secondary; licenses included; verified checksums.
+- Bundled **IBM Plex Sans Arabic** (OFL) for UI copy and **Amiri** (OFL) for zekr text; licenses included; verified checksums.
 - Full RTL: `supportsRtl`, Compose layout direction, mirrored directional icons, RTL-aware gestures and media controls.
 - Arabic is the default in-app language. Strategy: English default resources + `values-ar`, with an in-app language preference applied via per-app locales (`AppCompatDelegate.setApplicationLocales`); first run defaults to Arabic regardless of system locale. Option: system/English.
 - All user-visible strings in resources, including plurals (Arabic plural forms), dates, numbers, and accessibility strings. No hardcoded UI text.
@@ -394,7 +394,7 @@ Engines are swappable and selected in settings.
 - TalkBack labels/roles for every control; 48 dp minimum targets; logical RTL focus order.
 - Per-word feedback announced as a summary ("8 matched, 1 missed, score 87") and not by color alone; icons/underlines supplement color.
 - Live region for ASR partial/final result; announce session transitions.
-- Supports font scaling to 200%; zekr font size independent 20–48 sp with generous line height for tashkeel.
+- Supports font scaling to 200%; zekr font size independent 18–40 sp with generous line height for tashkeel.
 - Contrast ≥ 4.5:1; no text baked into images; reduced-motion support.
 
 ---
@@ -525,7 +525,7 @@ Each milestone is a verified increment; I will stop and summarize after each.
 - Git init; Gradle wrapper; version catalog; six modules; Hilt; compiler/static-analysis config.
 - Room v1 (all tables, FKs, indices; normalized-column search instead of FTS) + exported schema + in-memory tests.
 - DataStore typed settings + defaults + tests.
-- Theme (light/dark), Amiri/Noto Naskh bundled, full RTL, Arabic/English resources, language switching in Settings.
+- Theme (light/dark), Arabic fonts bundled (Noto Sans Arabic/Noto Naskh at the time; since 0.2.0, IBM Plex Sans Arabic for UI and Amiri for zekr text), full RTL, Arabic/English resources, language switching in Settings.
 - Navigation shell with placeholder screens; onboarding flag in typed settings.
 - Seed pipeline skeleton + content validation script and tests (no bundled text yet).
 - README, architecture/content/device/third-party docs, CI workflow (build/unit/lint).

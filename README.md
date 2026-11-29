@@ -16,6 +16,10 @@ engine.
 > release signing is not configured, on-device ASR latency has not been measured
 > on arm64 hardware, and the Android Auto DHU run is pending.
 
+**Version 0.2.0** (`versionCode` 200). What changed in each version is in
+[`CHANGELOG.md`](CHANGELOG.md); the version scheme, `versionCode` formula, and
+release/tag steps are in [`docs/VERSIONING.md`](docs/VERSIONING.md).
+
 ## Features
 
 ### Azkar
@@ -24,12 +28,13 @@ engine.
   sleep/waking, prayer, food, travel, illness, protection, daily life, nature).
 - Full zekr text, repeat count, and hadith reference; tapping a card counts the
   repetition and vibrates, with a longer vibration when the count completes.
+  Finishing a zekr moves the list on to the next zekr that still needs counting.
 - **Voice counting:** a fixed microphone button starts continuous listening. The
   first zekr that still needs repetitions is highlighted, recognized words
   accumulate across pauses, and a repetition is counted as soon as the live
   partial decode passes the match threshold (70%, or 60% in tolerant mode). The
-  list slides to the zekr that was just counted. Manual taps and voice share the
-  same counters, which survive rotation.
+  list follows the zekr being counted and advances when it completes. Manual
+  taps and voice share the same counters, which survive rotation.
 - Matching ignores tashkeel and hamza variants; transcripts are never logged or
   persisted.
 
@@ -37,11 +42,12 @@ engine.
 
 - Large tap circle with a dhikr selector (سبحان الله، الحمد لله، الله أكبر،
   لا إله إلا الله، أستغفر الله…).
-- Targets of 33, 99, 100, 1000, or free count, reset, and a persisted all-time
-  total.
+- Targets of 33, 99, 100, 1000, or free count, and a separate counter for each
+  dhikr: switching the selected dhikr shows that dhikr's own count, and reset
+  clears only the selected one.
 - A fixed microphone button adds continuous voice counting; the recognized dhikr
-  is selected and counted automatically. Counts survive app restarts;
-  transcripts stay in memory only.
+  is selected and counted automatically. Every counter starts from zero when the
+  app opens; transcripts stay in memory only.
 
 ### Reader and recite
 
@@ -65,10 +71,11 @@ engine.
 
 ### Font size
 
-**Settings → حجم الخط / Font size** offers five sizes from **20 to 90 sp**,
-selected with a small and a big **ض** button (no numbers). The setting scales the
-**whole app** — typography and zekr text alike — with 50 sp as the neutral
-default.
+**Settings → حجم الخط / Font size** offers six sizes from **18 to 40 sp**,
+selected with clearly labelled **تصغير / Smaller** and **تكبير / Larger**
+buttons. The default is **24 sp**: Amiri for zekr text sits just above the
+IBM Plex Sans Arabic UI copy in visual weight, so azkar no longer dwarf the rest
+of the screen. The setting also nudges the app typography gently (0.97×–1.08×).
 
 ## Requirements
 
@@ -202,6 +209,8 @@ and [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) for licenses.
 - [Android Auto](docs/ANDROID_AUTO.md)
 - [Device setup](docs/DEVICE_SETUP.md)
 - [Privacy](docs/PRIVACY.md)
+- [Changelog](CHANGELOG.md)
+- [Versioning and releases](docs/VERSIONING.md)
 - [Release checklist](docs/RELEASE_CHECKLIST.md)
 - [Implementation plan](PLAN.md)
 

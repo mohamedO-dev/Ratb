@@ -47,7 +47,7 @@ completion as one pass:
 
 ## Reader display controls
 
-- Font size: 20–48 sp, persisted in settings.
+- Font size: 18–40 sp, persisted in settings.
 - Tashkeel toggle: display-only stripping; the stored text is unchanged.
 - Hide levels: show all, random 25/50/75%, hide all, or first-word hint. This is
   UI-only in M3 and deterministic for a given zekr/level; recitation scoring
