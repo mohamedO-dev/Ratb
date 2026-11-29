@@ -22,8 +22,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # v4 drops the deprecated `tools` SDK package from its defaults; v3 tried
+      # to install it and failed once Google stopped serving it.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
 
       - name: Install compile SDK
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
