@@ -85,9 +85,15 @@ of the screen. The setting also nudges the app typography gently (0.97×–1.08�
 - No account, no Google Play Services requirement, and no network connection
   except for the optional ASR model download and the opt-in system recognizer.
 
-## Install the APK
+## Installation
 
-Builds are split per ABI (there is no universal APK) and land in
+There is no Play Store listing yet, so you install Sabbeh from an APK you build
+or receive from whoever built it (see [Build from source](#build-from-source)).
+No account is needed, and once installed the app works fully offline.
+
+### 1. Get the right APK
+
+Builds are split per ABI — there is no universal APK — and land in
 `app/build/outputs/apk/`:
 
 | File | ABI | Size |
@@ -97,14 +103,59 @@ Builds are split per ABI (there is no universal APK) and land in
 | `app-x86_64-debug.apk` | x86_64 emulator | 80 MB |
 | `app-x86-debug.apk` | x86 emulator | 78 MB |
 
+Use `app-arm64-v8a-debug.apk` unless you know the phone is 32-bit (the x86 files
+are only for emulators). Debug APKs are signed with the standard debug key, so
+they install and can be shared directly. Budget the 71 MB APK plus the 71.8 MB
+Nawah model if you want on-device recognition.
+
+The release build is smaller (`app-arm64-v8a-release-unsigned.apk`, 50 MB) but
+is unsigned, so it cannot be installed until it is signed; see
+[`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
+
+### 2. Install it on the phone
+
+**Over USB with `adb`:**
+
 ```bash
 adb install app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
-The debug APK is signed with the debug key and can be shared directly. The
-release build is smaller (`app-arm64-v8a-release-unsigned.apk`, 50 MB) but must
-be signed before it can be installed; see
-[`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
+If the phone answers `INSTALL_FAILED_USER_RESTRICTED` (common on MIUI), enable
+**Developer options → Install via USB** and keep the screen unlocked during the
+install. Cable, udev, and wireless-debugging details are in
+[Device setup](docs/DEVICE_SETUP.md).
+
+**Without a cable:** copy the APK to the phone (USB file transfer, cloud drive,
+chat app), open it from the Files app, and follow the prompts. Android 8 and
+newer ask you to allow **Install unknown apps** for the app you are installing
+from (Files, Chrome, …) before the package installer opens. Play Protect may
+offer a warning; choose **Install anyway**.
+
+### 3. First launch
+
+- The interface opens in **Arabic** and can be switched in
+  **Settings → لغة الواجهة / Interface language**; zekr text stays Arabic either
+  way.
+- The Hisn al-Muslim book is seeded as a read-only book on first launch, and app
+  upgrades refresh it in place. Your own books, progress, and review history sit
+  next to it.
+- No permissions are requested up front: the microphone is asked for only when
+  you first start voice counting or recite mode, and notifications only when you
+  enable review reminders.
+- Continuous recognition runs on-device. The **Nawah** model downloads from
+  **Settings → التعرف على الصوت / Speech recognition** (Wi-Fi-only by default),
+  is verified per file by SHA-256, and can be deleted again from the same screen.
+- Zekr text starts at **24 sp**; change it in **Settings → حجم الخط / Font size**.
+
+### 4. Update or remove it
+
+- A newer APK installs over the old one and keeps your books and progress, as
+  long as both APKs are signed with the same key — every debug build qualifies.
+- A release build uses a different key than a debug build, so switching between
+  them fails with *App not installed*. Uninstall first, which deletes app data,
+  or export **Settings → النسخ الاحتياطي / Backup** and import it afterwards.
+- Uninstalling removes the app, its copy of the bundled book, and any downloaded
+  ASR models; attached recordings stay where they are on the device.
 
 ## Build from source
 
