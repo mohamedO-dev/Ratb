@@ -102,7 +102,7 @@ adb install app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
 The debug APK is signed with the debug key and can be shared directly. The
-release build is smaller (`app-arm64-v8a-release-unsigned.apk`, 49 MB) but must
+release build is smaller (`app-arm64-v8a-release-unsigned.apk`, 50 MB) but must
 be signed before it can be installed; see
 [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
 
