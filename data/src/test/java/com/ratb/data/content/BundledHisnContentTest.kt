@@ -62,8 +62,12 @@ class BundledHisnContentTest {
         assertTrue(
             morning.map { it.sourceKey }.containsAll(
                 listOf(
-                    "ch027-025", "ch027-026", "ch027-027",
-                    "ch027-028", "ch027-029", "ch027-030"
+                    "ch027-025",
+                    "ch027-026",
+                    "ch027-027",
+                    "ch027-028",
+                    "ch027-029",
+                    "ch027-030"
                 )
             )
         )
@@ -79,8 +83,12 @@ class BundledHisnContentTest {
         assertTrue(
             evening.map { it.sourceKey }.containsAll(
                 listOf(
-                    "ch028-023", "ch028-024", "ch028-025",
-                    "ch028-026", "ch028-027", "ch028-028"
+                    "ch028-023",
+                    "ch028-024",
+                    "ch028-025",
+                    "ch028-026",
+                    "ch028-027",
+                    "ch028-028"
                 )
             )
         )
