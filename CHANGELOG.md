@@ -8,7 +8,14 @@ with a `0.x` line until the first store release. Versions are `0.x.y`; see
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the `versionCode` formula and the
 release steps.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- First GitHub release with signed release APKs for each ABI, linked directly
+  from the README.
+- Release signing reads a gitignored `keystore.properties`; builds without it
+  still produce an unsigned release.
 
 ### Changed
 
@@ -19,6 +26,13 @@ release steps.
   application ID and package namespaces (`com.ratb.*`), launcher label, database
   name, build root project, benchmark scripts, and documentation.
 - Replaced the distress/protection group icon with the new shield logo.
+
+### Fixed
+
+- Release builds no longer crash right after the Nawah model loads. R8 renamed
+  `ai.onnxruntime.TensorInfo`, which ONNX Runtime resolves from JNI by name, so
+  the first `OrtSession.run()` aborted the process. ONNX Runtime and Vosk
+  classes are now kept from shrinking.
 
 ## [0.2.0] - 2026-11-29
 
