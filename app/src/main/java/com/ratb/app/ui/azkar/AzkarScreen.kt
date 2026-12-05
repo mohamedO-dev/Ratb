@@ -273,22 +273,7 @@ internal fun GroupCard(group: AzkarGroup, count: Int, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                val icon = groupIcon(group)
-                if (icon == null) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_group_distress_protection),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                GroupCardIcon(group)
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(
@@ -310,6 +295,27 @@ internal fun GroupCard(group: AzkarGroup, count: Int, onClick: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun GroupCardIcon(group: AzkarGroup) {
+    val tint = MaterialTheme.colorScheme.onSecondaryContainer
+    val icon = groupIcon(group)
+    if (icon == null) {
+        Icon(
+            painter = painterResource(R.drawable.ic_group_distress_protection),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp)
+        )
+    } else {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }
 
