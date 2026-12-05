@@ -233,6 +233,174 @@ def apply_content_rules(bundle: dict) -> dict:
     return bundle
 
 
+MORNING_EVENING_ADDITIONS: dict[str, dict[str, dict]] = {
+    "الصباح": {
+        "025": {
+            "arabicText": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+            "repeatCount": 3,
+            "sourceRef": (
+                "من قالها حين يمسي ثلاث مرات لم تضره حمة تلك الليلة أخرجه أحمد "
+                "2/ 290 والنسائي في عمل اليوم والليلة برقم 590 وابن السني برقم 68 "
+                "وانظر: صحيح التّرمذي 3/ 187، وصحيح ابن ماجه 2/ 266 وتحفة الأخيار ص 45"
+            ),
+        },
+        "026": {
+            "arabicText": (
+                "اللهم إني أعوذ بك من أن نشرك بك شيئا نعلمه، ونستغفرك لما لا نعلمه"
+            ),
+            "repeatCount": 3,
+            "sourceRef": (
+                "أحمد والطبراني في الكبير والأوسط، وحسّنه الألباني في صحيح "
+                "الترغيب والترهيب 1/ 59"
+            ),
+        },
+        "027": {
+            "arabicText": (
+                "اللهم إني أعوذ بك من الهم والحزن، وأعوذ بك من العجز والكسل، "
+                "وأعوذ بك من الجبن والبخل، وأعوذ بك من غلبة الدين وقهر الرجال"
+            ),
+            "repeatCount": 3,
+            "sourceRef": "أبو داود 2/ 651 برقم 1555، وضعّفه الألباني في ضعيف أبي داود",
+        },
+        "028": {
+            "arabicText": (
+                "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه"
+            ),
+            "repeatCount": 3,
+            "sourceRef": (
+                "أخرجه أبو داود 2/ 85 والتّرمذي 5/ 569 والحاكم وصحّحه ووافقه "
+                "الذهبي 1/ 511 وصحّحه الألباني. انظر صحيح الترمذي 3/ 182"
+            ),
+        },
+        "029": {
+            "arabicText": "يا رب لك الحمد كما ينبغي لجلال وجهك وعظيم سلطانك",
+            "repeatCount": 3,
+            "sourceRef": "ابن ماجه 4/ 712 برقم 3801، وضعّفه الألباني في ضعيف سنن ابن ماجه",
+        },
+        "030": {
+            "arabicText": (
+                "اللهم أنت ربي لا إله إلا أنت، عليك توكلت، وأنت رب العرش الكريم، "
+                "ما شاء الله كان، وما لم يشأ لم يكن، ولا حول ولا قوة إلا بالله "
+                "العلي العظيم، أعلم أن الله على كل شيء قدير، وأن الله قد أحاط "
+                "بكل شيء علما، اللهم إني أعوذ بك من شر نفسي، ومن شر كل دابة "
+                "أنت آخذ بناصيتها، إن ربي على صراط مستقيم"
+            ),
+            "repeatCount": 1,
+            "sourceRef": (
+                "الطبراني في الدعاء 1/ 128 برقم 343، والديلمي عن أبي الدرداء، "
+                "وفي إسناده الأغلب بن تميم وهو ضعيف"
+            ),
+        },
+    },
+    "المساء": {
+        "023": {
+            "arabicText": (
+                "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ "
+                "وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ"
+            ),
+            "repeatCount": 3,
+            "sourceRef": "مسلم 4/ 2090",
+        },
+        "024": {
+            "arabicText": (
+                "اللهم إني أعوذ بك من أن نشرك بك شيئا نعلمه، ونستغفرك لما لا نعلمه"
+            ),
+            "repeatCount": 3,
+            "sourceRef": (
+                "أحمد والطبراني في الكبير والأوسط، وحسّنه الألباني في صحيح "
+                "الترغيب والترهيب 1/ 59"
+            ),
+        },
+        "025": {
+            "arabicText": (
+                "اللهم إني أعوذ بك من الهم والحزن، وأعوذ بك من العجز والكسل، "
+                "وأعوذ بك من الجبن والبخل، وأعوذ بك من غلبة الدين وقهر الرجال"
+            ),
+            "repeatCount": 3,
+            "sourceRef": "أبو داود 2/ 651 برقم 1555، وضعّفه الألباني في ضعيف أبي داود",
+        },
+        "026": {
+            "arabicText": (
+                "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه"
+            ),
+            "repeatCount": 3,
+            "sourceRef": (
+                "أخرجه أبو داود 2/ 85 والتّرمذي 5/ 569 والحاكم وصحّحه ووافقه "
+                "الذهبي 1/ 511 وصحّحه الألباني. انظر صحيح الترمذي 3/ 182"
+            ),
+        },
+        "027": {
+            "arabicText": "يا رب لك الحمد كما ينبغي لجلال وجهك وعظيم سلطانك",
+            "repeatCount": 3,
+            "sourceRef": "ابن ماجه 4/ 712 برقم 3801، وضعّفه الألباني في ضعيف سنن ابن ماجه",
+        },
+        "028": {
+            "arabicText": (
+                "اللهم أنت ربي لا إله إلا أنت، عليك توكلت، وأنت رب العرش الكريم، "
+                "ما شاء الله كان، وما لم يشأ لم يكن، ولا حول ولا قوة إلا بالله "
+                "العلي العظيم، أعلم أن الله على كل شيء قدير، وأن الله قد أحاط "
+                "بكل شيء علما، اللهم إني أعوذ بك من شر نفسي، ومن شر كل دابة "
+                "أنت آخذ بناصيتها، إن ربي على صراط مستقيم"
+            ),
+            "repeatCount": 1,
+            "sourceRef": (
+                "الطبراني في الدعاء 1/ 128 برقم 343، والديلمي عن أبي الدرداء، "
+                "وفي إسناده الأغلب بن تميم وهو ضعيف"
+            ),
+        },
+    },
+}
+
+MORNING_EVENING_ORDER: dict[str, list[str]] = {
+    "الصباح": [
+        "002", "003a", "003b", "003c", "004", "006", "014", "007", "008",
+        "010", "013", "005", "017", "021", "009", "011", "015", "016", "012",
+        "025", "024", "026", "027", "028", "029", "019", "030", "018",
+        "001", "020", "022", "023",
+    ],
+    "المساء": [
+        "002", "003a", "003b", "003c", "004", "006", "014", "007", "008",
+        "010", "013", "005", "017", "023", "009", "011", "015", "016", "012",
+        "021", "022", "024", "025", "026", "027", "019", "028", "018",
+        "001", "020",
+    ],
+}
+
+
+def apply_morning_evening_arrangement(bundle: dict) -> dict:
+    """Apply the requested morning/evening card order and added adhkar."""
+    for keyword, suffix_order in MORNING_EVENING_ORDER.items():
+        chapter = next(
+            (
+                item
+                for item in bundle.get("chapters", [])
+                if keyword in _normalize(item.get("title", ""))
+            ),
+            None,
+        )
+        if chapter is None:
+            continue
+        prefix = chapter["key"]
+        by_suffix = {
+            zekr["key"][len(prefix) + 1:]: zekr
+            for zekr in chapter.get("azkar", [])
+            if zekr.get("key", "").startswith(prefix + "-")
+        }
+        for suffix, payload in MORNING_EVENING_ADDITIONS[keyword].items():
+            by_suffix.setdefault(suffix, {**payload, "key": f"{prefix}-{suffix}"})
+        chapter["azkar"] = [
+            by_suffix[suffix] for suffix in suffix_order if suffix in by_suffix
+        ]
+        # Keep any unexpected upstream entries instead of dropping them.
+        ordered = set(suffix_order)
+        chapter["azkar"].extend(
+            zekr
+            for suffix, zekr in by_suffix.items()
+            if suffix not in ordered
+        )
+    return bundle
+
+
 def build(document: dict) -> dict:
     chapters = []
     for chapter_index, (title, chapter) in enumerate(document.items(), start=1):
@@ -280,11 +448,11 @@ def build(document: dict) -> dict:
                 "Machine-converted from the MIT dataset; not reviewed by a "
                 "qualified reviewer. Release use requires review sign-off."
             ),
-            "contentVersion": 3,
+            "contentVersion": 4,
         },
         "chapters": chapters,
     }
-    return apply_content_rules(bundle)
+    return apply_morning_evening_arrangement(apply_content_rules(bundle))
 
 
 def main() -> int:

@@ -3,7 +3,7 @@
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
 
-The app opens on **الأذكار / Azkar**, a grouped grid of 132 categories and 309
+The app opens on **الأذكار / Azkar**, a grouped grid of 132 categories and 321
 azkars from Hisn al-Muslim. Each category opens its azkars in full, with a repeat
 counter and a hadith reference, and can be counted by tap or by voice. A
 **Tasbih** tab provides a large tap counter with a dhikr selector and optional
@@ -251,7 +251,7 @@ atomically, and deleted cleanly. See
 
 The full Hisn al-Muslim book from the MIT-licensed
 [`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) dataset is
-bundled in `data/src/main/assets/content/` (`contentVersion` 3) and seeded as a
+bundled in `data/src/main/assets/content/` (`contentVersion` 4) and seeded as a
 read-only book on first launch; upgrades refresh it in place. It is generated
 reproducibly by `tools/build_hisn_bundle.py` and validated with
 `tools/validate_content.py`.

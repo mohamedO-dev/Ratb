@@ -12,6 +12,9 @@ release steps.
 
 ### Changed
 
+- Reordered the morning and evening adhkar (أذكار الصباح والمساء) to match the
+  reference arrangement and added six adhkar to each. Existing zekr text and all
+  existing cards are preserved.
 - Renamed the project from **سبِّح / Sabbeh** to **رَطْب / Ratb**, including the
   application ID and package namespaces (`com.ratb.*`), launcher label, database
   name, build root project, benchmark scripts, and documentation.

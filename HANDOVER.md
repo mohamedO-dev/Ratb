@@ -20,7 +20,7 @@ Tasbih changes below are in the working tree and are **not committed yet**.
 
 ## Latest changes (2026-11-25)
 
-- **Bundled book.** The full Hisn al-Muslim text (132 chapters, 309 azkar) is in
+- **Bundled book.** The full Hisn al-Muslim text (132 chapters, 321 azkar) is in
   `data/src/main/assets/content/`, generated from the MIT `asellam/HisnElMuslim`
   dataset by `tools/build_hisn_bundle.py`, and seeded at startup as a read-only
   book. `rn0x/Adhkar-json` was considered but has no license. Provenance and
