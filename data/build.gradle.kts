@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.sabbeh.data"
+    namespace = "com.ratb.data"
     compileSdk {
         version = release(37)
     }

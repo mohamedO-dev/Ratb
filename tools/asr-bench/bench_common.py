@@ -1,4 +1,4 @@
-"""Shared Arabic normalization and scoring for the Sabbeh ASR benchmark.
+"""Shared Arabic normalization and scoring for the Ratb ASR benchmark.
 
 The normalization is a direct port of the app's
 ``core/arabic/ArabicNormalizer.kt`` (search/default options): NFKC, lowercase,

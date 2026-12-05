@@ -1,6 +1,6 @@
 # Privacy
 
-Sabbeh is offline-first. It has no accounts, analytics, ads, or network
+Ratb is offline-first. It has no accounts, analytics, ads, or network
 telemetry.
 
 ## Data on the device

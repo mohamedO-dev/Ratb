@@ -45,7 +45,7 @@ not on model availability.
   (x86_64). These are desktop numbers and are not phone latency.
 - **On-device:** Android 16 / API 36 x86_64 emulator, 1080×2400. Vosk small was
   installed by the app's own downloader/installer and transcribed through
-  `VoskFileTranscriber` in [`AsrBenchmarkTest.kt`](../app/src/androidTest/java/com/sabbeh/app/AsrBenchmarkTest.kt).
+  `VoskFileTranscriber` in [`AsrBenchmarkTest.kt`](../app/src/androidTest/java/com/ratb/app/AsrBenchmarkTest.kt).
   The M6 Android JNI build now exists, but whisper.cpp still has no on-device
   or emulator benchmark; the numbers below are desktop CLI measurements.
 - **Physical phone:** the Xiaomi Mi 9T still rejects `adb install` with MIUI

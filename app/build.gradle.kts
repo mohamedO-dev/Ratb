@@ -6,13 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.sabbeh.app"
+    namespace = "com.ratb.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.sabbeh.app"
+        applicationId = "com.ratb.app"
         minSdk = 26
         targetSdk = 37
         // Version scheme and bump steps: docs/VERSIONING.md

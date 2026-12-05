@@ -151,7 +151,7 @@ searches books and azkar in parallel, and shows both result groups.
 ### Migrations
 
 - `exportSchema = true`; v1 and v2 JSON are committed under
-  `data/schemas/com.sabbeh.data.local.SabbehDatabase/`.
+  `data/schemas/com.ratb.data.local.RatbDatabase/`.
 - Release builds must never use destructive migration.
 - Every future schema version needs a migration and a `MigrationTestHelper`
   test. `MigrationTest` verifies v1→v2 for both books and azkar, including the

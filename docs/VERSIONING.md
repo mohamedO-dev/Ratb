@@ -2,7 +2,7 @@
 
 ## Scheme
 
-Sabbeh uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html) —
+Ratb uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html) —
 `MAJOR.MINOR.PATCH` — in the `0.x` line until the first store release:
 
 - **MAJOR** — reserved for the first public release and for incompatible data

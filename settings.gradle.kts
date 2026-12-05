@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sabbeh"
+rootProject.name = "Ratb"
 
 include(":app")
 include(":domain")

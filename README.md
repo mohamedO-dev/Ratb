@@ -1,4 +1,4 @@
-# سبِّح / Sabbeh
+# رَطْب / Ratb
 
 A native Android app for reading, reciting, and memorizing azkar. Offline-first,
 Arabic-first, with no accounts, no backend, and no analytics.
@@ -19,6 +19,20 @@ engine.
 **Version 0.2.0** (`versionCode` 200). What changed in each version is in
 [`CHANGELOG.md`](CHANGELOG.md); the version scheme, `versionCode` formula, and
 release/tag steps are in [`docs/VERSIONING.md`](docs/VERSIONING.md).
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Build from source](#build-from-source)
+- [Modules](#modules)
+- [Tests and quality gates](#tests-and-quality-gates)
+- [ASR engines](#asr-engines)
+- [Privacy and offline behavior](#privacy-and-offline-behavior)
+- [Bundled content](#bundled-content)
+- [Documentation](#documentation)
+- [License](#license)
 
 ## Features
 
@@ -87,7 +101,7 @@ of the screen. The setting also nudges the app typography gently (0.97×–1.08�
 
 ## Installation
 
-There is no Play Store listing yet, so you install Sabbeh from an APK you build
+There is no Play Store listing yet, so you install Ratb from an APK you build
 or receive from whoever built it (see [Build from source](#build-from-source)).
 No account is needed, and once installed the app works fully offline.
 
@@ -165,7 +179,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 ./gradlew :app:assembleDebug
 ./gradlew :app:installDebug
-adb shell am start -n com.sabbeh.app/.MainActivity
+adb shell am start -n com.ratb.app/.MainActivity
 ```
 
 `local.properties` must point to your SDK (`sdk.dir=...`) and is not committed.

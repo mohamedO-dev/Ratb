@@ -42,9 +42,9 @@ This is a useful mid-range target for ASR performance. The 6 GB RAM should handl
 
 MIUI aggressively kills background work. Before testing reminders/model downloads:
 
-1. **Settings → Apps → Manage apps → Sabbeh → Battery saver → No restrictions** (once the app is installed).
-2. Enable **Autostart** for Sabbeh.
-3. In recents, lock Sabbeh if MIUI keeps killing it.
+1. **Settings → Apps → Manage apps → Ratb → Battery saver → No restrictions** (once the app is installed).
+2. Enable **Autostart** for Ratb.
+3. In recents, lock Ratb if MIUI keeps killing it.
 4. Do the same for **Android Auto** if the DHU disconnects unexpectedly.
 5. If MIUI blocks installation over ADB, enable **Developer options → Install via USB**. Some MIUI builds also require **USB debugging (Security settings)** (may ask for a Mi account).
 6. If `connectedDebugAndroidTest` reports

@@ -1,6 +1,6 @@
 # Android Auto
 
-Sabbeh is a **media** app on Android Auto. It cannot record, grade, or display
+Ratb is a **media** app on Android Auto. It cannot record, grade, or display
 long zekr text on the car screen.
 
 ## Policy summary
@@ -59,7 +59,7 @@ code with unit tests for folders, playability, and tashkeel-insensitive search.
 3. Forward the port: `adb forward tcp:5277 tcp:5277`.
 4. Run the DHU:
    `~/Android/Sdk/extras/google/auto/desktop-head-unit`.
-5. Browse Sabbeh, play a recorded zekr, test play/pause/next/previous and media
+5. Browse Ratb, play a recorded zekr, test play/pause/next/previous and media
    voice search.
 
 **Status:** the DHU SDK extra is not installed on this workstation, so the

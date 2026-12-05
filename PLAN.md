@@ -1,10 +1,10 @@
-# سبٍح (Sabbeh) — Azkar Memorization App — Implementation Plan
+# رَطْب (Ratb) — Azkar Memorization App — Implementation Plan
 
 **Status:** Milestones 1–9 implemented; Whisper removed and Nawah is the default ASR engine (2026-11-27)
 **Date:** 2026-11-21 (ASR update 2026-11-27)  
-**App name:** **سبٍح / Sabbeh** (confirmed)
+**App name:** **رَطْب / Ratb** (confirmed)
 
-**ApplicationId:** `com.sabbeh.app` (can change until the first signed release)
+**ApplicationId:** `com.ratb.app` (can change until the first signed release)
 **Platform:** Native Android, minSdk 26, compileSdk 37, targetSdk 37; Android Auto deferred
 **Default UI language:** Arabic (RTL), English secondary  
 **Offline-first:** yes — no accounts, no backend, no analytics
@@ -13,7 +13,7 @@
 
 ## TL;DR
 
-- **App:** سبٍح / **Sabbeh** (`com.sabbeh.app`).
+- **App:** رَطْب / **Ratb** (`com.ratb.app`).
 - Six Gradle modules, MVVM + Clean Architecture, pure `ArabicTextMatcher` and `ReviewScheduler`, Room + DataStore, Media3 + WorkManager, Hilt, Compose Material 3.
 - Nine verified milestones; I stop after each and wait for your go-ahead.
 - **Car reality:** a production Android Auto app here must be a media app. Browsing/playback/repeat/listen-and-repeat are in. In-car microphone capture, automatic grading, and a custom "start review" voice command are **not permitted** for a production build and are descoped. The phone remains the full experience.
@@ -81,7 +81,7 @@
 - No JDK on `PATH`; Android Studio JBR 21 is available at `/opt/android-studio/jbr`.
 - No Gradle on `PATH`; network access to Google Maven/Maven Central/Gradle distributions works. M1 added the Gradle wrapper.
 - `adb` works. The physical test device is a **Xiaomi Mi 9T (`davinci`), Android 11 / API 30, MIUI 12, arm64-v8a, 1080×2340, 6 GB RAM, ~52 GB free**; it was disconnected during M1 and again during M2, so M1/M2 device tests ran on the emulator. Android Auto 18.0 and Google TTS are installed on the phone. The Android Auto DHU extra is **not** installed yet (M8).
-- API 30 / MIUI notes: no runtime `POST_NOTIFICATIONS` (Android 13+ only), but MIUI battery/autostart restrictions can delay WorkManager/ASR downloads; test with battery optimization disabled for Sabbeh. Arabic TTS voice data still needs to be confirmed in the TTS settings.
+- API 30 / MIUI notes: no runtime `POST_NOTIFICATIONS` (Android 13+ only), but MIUI battery/autostart restrictions can delay WorkManager/ASR downloads; test with battery optimization disabled for Ratb. Arabic TTS voice data still needs to be confirmed in the TTS settings.
 - Command-line tools are now installed at `~/Android/Sdk/cmdline-tools/latest`. The new `android sdk` CLI replaced the deprecated `sdkmanager` wrapper; M8 will install the DHU extra.
 
 ### Baseline versions (M1 verifies and pins them)
@@ -418,7 +418,7 @@ Engines are swappable and selected in settings.
 | **AAOS native app** (Android Automotive OS, not Android Auto projection) | A full "review while parked" experience with car mic, then switch to media-only while driving | Only runs on AAOS vehicles/emulators, not on Android Auto. Park-to-drive APIs exist but this is extra scope and hardware. Viable as an optional later module |
 | **Games category** | Interactive quiz UI, but **parked only** | Games are supported on cars but must not be launchable/usable while driving; classing a religious education app as a game would violate the permitted-category rule (`PC-1`) and is not acceptable |
 | **Phone mic while projected to Android Auto** | Record the driver on the phone | Driver distraction, no safe car UI, and not a permitted in-car media experience. Rejected |
-| **Assistant custom voice action** | "Ask Sabbeh to start review" | Media apps only get media voice actions (search/play/pause/next); no API for continuous ASR or arbitrary transcripts in the car. Rejected |
+| **Assistant custom voice action** | "Ask Ratb to start review" | Media apps only get media voice actions (search/play/pause/next); no API for continuous ASR or arbitrary transcripts in the car. Rejected |
 
 **Conclusion:** for **Android Auto while driving**, there is no compliant way to do microphone-based recitation grading. The closest permitted experience is the audio-first practice mode in §11.3. If your car runs **AAOS**, or you want a **parked-only** review experience, that is a separate legitimate option — tell me and I will add it as an optional M10 (it does not replace the Android Auto restriction).
 
@@ -686,7 +686,7 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
 | 11 | Arabic typography/tashkeel clipping/RTL | Medium | Bundled fonts, line-height, emulator + font-scale tests |
 | 12 | Search FTS Arabic tokenization | Low/Medium | Normalized shadow text; FTS tests; LIKE fallback |
 | 13 | Scope is very large | High | Milestones, strict gates, stop for approval; defer nonessential polish |
-| 14 | Application ID not finalised | Low now, costly after signing | Use `com.sabbeh.app`; confirm before first release |
+| 14 | Application ID not finalised | Low now, costly after signing | Use `com.ratb.app`; confirm before first release |
 | 15 | Content updates break progress | Medium | Stable keys + content version + merge strategy + tests |
 
 ---
@@ -695,7 +695,7 @@ physical Mi 9T run remains pending because MIUI still rejects the test APK with
 
 Decided so far:
 
-1. **App name:** **سبٍح / Sabbeh**. Proposed `applicationId`: `com.sabbeh.app`. Confirm the ID or send your preferred one; it should be unique on Play.
+1. **App name:** **رَطْب / Ratb**. Proposed `applicationId`: `com.ratb.app`. Confirm the ID or send your preferred one; it should be unique on Play.
 2. **Pass vs grade:** keep the spec defaults — pass **85**, grades **AGAIN <60 / HARD 60–79 / GOOD 80–94 / EASY 95+** — and make all of them configurable, with reset-to-defaults. No change needed.
 3. **Testing device:** Xiaomi Mi 9T, Android 11 / API 30, 6 GB RAM — intermittently connected and currently blocked by MIUI `INSTALL_FAILED_USER_RESTRICTED` while locked; see `docs/DEVICE_SETUP.md`. M3 and M5 verification used the API 36.1 emulator. Real-device ASR/mic/TTS and Nawah arm64 latency tests still need a successful install before release.
 

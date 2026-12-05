@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://sabbeh.example/schema/import-v1.json",
-  "title": "Sabbeh import document",
-  "description": "Canonical JSON shape accepted by the Sabbeh M2 importer. The app parser also accepts the aliases documented in docs/IMPORT_FORMATS.md.",
+  "$id": "https://ratb.example/schema/import-v1.json",
+  "title": "Ratb import document",
+  "description": "Canonical JSON shape accepted by the Ratb M2 importer. The app parser also accepts the aliases documented in docs/IMPORT_FORMATS.md.",
   "type": "object",
   "required": ["book"],
   "additionalProperties": true,

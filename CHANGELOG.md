@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to سبِّح / Sabbeh are recorded here.
+All notable changes to رَطْب / Ratb are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
@@ -9,6 +9,13 @@ with a `0.x` line until the first store release. Versions are `0.x.y`; see
 release steps.
 
 ## [Unreleased]
+
+### Changed
+
+- Renamed the project from **سبِّح / Sabbeh** to **رَطْب / Ratb**, including the
+  application ID and package namespaces (`com.ratb.*`), launcher label, database
+  name, build root project, benchmark scripts, and documentation.
+- Replaced the distress/protection group icon with the new shield logo.
 
 ## [0.2.0] - 2026-11-29
 
@@ -67,6 +74,6 @@ Nawah ASR engine and the azkar redesign.
 - Whisper was removed entirely; Nawah is the shipped default engine and stored
   Whisper preferences migrate to it.
 
-[Unreleased]: https://github.com/mohamedO-dev/-Sabbeh/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/mohamedO-dev/-Sabbeh/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/mohamedO-dev/-Sabbeh/releases/tag/v0.1.0
+[Unreleased]: https://github.com/mohamedO-dev/-Ratb/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mohamedO-dev/-Ratb/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/mohamedO-dev/-Ratb/releases/tag/v0.1.0

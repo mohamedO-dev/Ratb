@@ -13,7 +13,7 @@
       commit is tagged `v<versionName>`.
 - [ ] Release signing configured outside the repo (keystore + `signingConfigs`);
       the checked-in build produces an unsigned release build.
-- [ ] Application ID `com.sabbeh.app` confirmed; it cannot change after publish.
+- [ ] Application ID `com.ratb.app` confirmed; it cannot change after publish.
 
 ## Functional smoke test (device or emulator)
 

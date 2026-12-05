@@ -1,6 +1,6 @@
 # Import formats
 
-Sabbeh imports user-owned azkar from three plain-text formats. Import is
+Ratb imports user-owned azkar from three plain-text formats. Import is
 offline, two-step, and transactional:
 
 1. The app reads the selected file and builds an `ImportPreview` with parsed
@@ -9,11 +9,11 @@ offline, two-step, and transactional:
    or azkar.
 
 The parser lives in
-`data/src/main/java/com/sabbeh/data/importer/ContentParser.kt`; the
+`data/src/main/java/com/ratb/data/importer/ContentParser.kt`; the
 transactional write lives in `ContentWriter.kt`. Unit tests are in
-`data/src/test/java/com/sabbeh/data/importer/ContentParserTest.kt`, and the
+`data/src/test/java/com/ratb/data/importer/ContentParserTest.kt`, and the
 Room integration test is in
-`data/src/androidTest/java/com/sabbeh/data/importer/ImportRepositoryTest.kt`.
+`data/src/androidTest/java/com/ratb/data/importer/ImportRepositoryTest.kt`.
 
 ## Common rules
 

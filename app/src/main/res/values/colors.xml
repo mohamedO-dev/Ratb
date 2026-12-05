@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sabbeh_green">#0F5132</color>
-    <color name="sabbeh_sand">#F6F1E7</color>
-    <color name="sabbeh_sand_dark">#14120F</color>
+    <color name="ratb_green">#12472F</color>
+    <color name="ratb_sand">#F4F0E4</color>
+    <color name="ratb_sand_dark">#1B1914</color>
 </resources>

@@ -1,4 +1,4 @@
-# Handover — Sabbeh after M9 and the Nawah ONNX engine
+# Handover — Ratb after M9 and the Nawah ONNX engine
 
 > **Historical snapshot.** This document describes the working tree as it stood
 > on 2026-11-27. The Nawah engine, the azkar redesign, and the typography and
@@ -72,7 +72,7 @@ export PATH="$JAVA_HOME/bin:$PATH"    ./gradlew test ktlintCheck detekt lintDebu
 # pass; 246 JVM tests, 0 failures
 
 ./gradlew :data:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.sabbeh.data.asr.nawah.NawahOnnxDeviceTest
+  -Pandroid.testInstrumentationRunnerArguments.class=com.ratb.data.asr.nawah.NawahOnnxDeviceTest
 # pass on Medium_Phone_API_36.1 (API 36, x86_64)
 ```
 
@@ -141,7 +141,7 @@ Artefacts: `docs/asr-bench-results/nawah-onnx.{json,md}`,
    reminder delivery, TalkBack, 200% font scale, rotation, airplane mode, and the
    physical Mi 9T check.
 4. **Release readiness**: signing outside the repo, `versionCode`/`versionName`,
-   confirm `com.sabbeh.app`, run `docs/RELEASE_CHECKLIST.md`, license review for
+   confirm `com.ratb.app`, run `docs/RELEASE_CHECKLIST.md`, license review for
    Nawah.
 5. **Android Auto (M8) DHU run** — the SDK extra is still not installed.
 6. **Content gate** — bundled حصن المسلم text still needs documented source,
@@ -150,7 +150,7 @@ Artefacts: `docs/asr-bench-results/nawah-onnx.{json,md}`,
 
 ## Copy-paste prompt for the next session
 
-> Continue the Sabbeh Android app (`~/Documents/code/azkar_app`). M1–M9 are
+> Continue the Ratb Android app (`~/Documents/code/azkar_app`). M1–M9 are
 > committed; the Nawah-ASR ONNX engine is finished in the working tree
 > (`AsrEngine.NAWAH`, bundle downloads, greedy TDT, tests, benchmark results in
 > `docs/asr-bench-results/nawah-*`, tests/ktlint/detekt/lint/debug/release all

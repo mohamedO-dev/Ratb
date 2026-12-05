@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SAMPLES_DIR="${SAMPLES_DIR:-$ROOT/tools/asr-bench/.samples}"
 RESULTS_DIR="${RESULTS_DIR:-$ROOT/tools/asr-bench/.results}"
-PACKAGE="com.sabbeh.app"
+PACKAGE="com.ratb.app"
 TEST_PACKAGE="$PACKAGE.test"
 RUNNER="androidx.test.runner.AndroidJUnitRunner"
 DEVICE_BENCH_DIR="files/asr-bench"
@@ -42,7 +42,7 @@ mkdir -p "$RESULTS_DIR"
 INSTRUMENTATION_LOG="$RESULTS_DIR/instrumentation.log"
 set +e
 adb "${ADB_SERIAL_ARGS[@]}" shell am instrument -w -r \
-  -e class com.sabbeh.app.AsrBenchmarkTest \
+  -e class com.ratb.app.AsrBenchmarkTest \
   "$TEST_PACKAGE/$RUNNER" | tee "$INSTRUMENTATION_LOG"
 STATUS=${PIPESTATUS[0]}
 set -e

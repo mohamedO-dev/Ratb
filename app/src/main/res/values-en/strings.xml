@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Sabbeh</string>
+    <string name="app_name">Ratb</string>
     <string name="app_tagline">Read and memorize azkar</string>
 
     <string name="nav_azkar">Azkar</string>
@@ -268,12 +268,18 @@
     <string name="notification_channel">Review reminders</string>
     <string name="notification_channel_description">Daily reminder to review your azkar</string>
     <string name="notification_title">Time to review your azkar</string>
-    <string name="notification_body">Open Sabbeh to review what is due.</string>
-    <string name="auto_library_title">Sabbeh</string>
+    <string name="notification_body">Open Ratb to review what is due.</string>
+    <string name="notification_mulk_channel">Surah Al-Mulk reminder</string>
+    <string name="notification_mulk_channel_description">Daily reminder to read Surah Al-Mulk after Isha and before sleeping</string>
+    <string name="notification_mulk_title">Read Surah Al-Mulk before you sleep</string>
+    <string name="notification_mulk_body">It is time to read Surah Al-Mulk; whoever reads it before sleeping has light. May Allah accept it from you.</string>
+    <string name="auto_library_title">Ratb</string>
 
     <string name="azkar_category_count">%1$d azkar</string>
     <string name="azkar_group_categories">%1$d categories</string>
     <string name="azkar_group_morning_evening">Morning and evening azkar</string>
+    <string name="azkar_group_morning">Morning azkar</string>
+    <string name="azkar_group_evening">Evening azkar</string>
     <string name="azkar_group_sleep_waking">Sleep and waking azkar</string>
     <string name="azkar_group_prayer">Prayer and mosque azkar</string>
     <string name="azkar_group_food">Food and drink azkar</string>
@@ -308,12 +314,17 @@
 
     <string name="tasbih_title">Tasbih</string>
     <string name="tasbih_hint">Tap the circle to count; the device vibrates on every tap.</string>
+    <string name="tasbih_phrase_label">Dhikr</string>
     <string name="tasbih_tap_hint">Tap to make tasbih</string>
     <string name="tasbih_complete">Target reached — tap to start again.</string>
     <string name="tasbih_target_progress">Target %1$d</string>
     <string name="tasbih_free">Free</string>
     <string name="tasbih_target_label">Target</string>
     <string name="tasbih_reset">Reset</string>
+    <string name="tasbih_manage_phrases">Edit dhikr</string>
+    <string name="tasbih_manage_title">Counter dhikr</string>
+    <string name="tasbih_manage_hint">Add or remove the dhikr shown in the picker.</string>
+    <string name="tasbih_manage_done">Done</string>
     <string name="tasbih_count_description">Tasbih count %1$d</string>
     <string name="tasbih_voice_listening">Listening… say “%1$s”</string>
     <string name="tasbih_voice_detected">Dhikr recognized (%1$d%%)</string>
@@ -327,6 +338,9 @@
         <item>La ilaha illa Allah</item>
         <item>Astaghfirullah</item>
         <item>SubhanAllahi wa bihamdih</item>
+        <item>La ilaha illa Allah, wahdahu la sharika lah, lahu al-mulku wa lahu al-hamd</item>
+        <item>La hawla wa la quwwata illa billah</item>
+        <item>Allahumma salli wa sallim wa barik ala nabiyyina Muhammad</item>
     </string-array>
 
     <string name="settings_backup">Backup</string>

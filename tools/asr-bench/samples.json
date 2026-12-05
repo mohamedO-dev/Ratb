@@ -1,5 +1,5 @@
 {
-  "description": "Public Quran recitation samples for the Sabbeh ASR evaluation. Audio is fetched on demand and never committed. Each entry is a short ayah from the Alafasy 128 kbps release on everyayah.com; the reference is the Uthmani text from api.alquran.cloud.",
+  "description": "Public Quran recitation samples for the Ratb ASR evaluation. Audio is fetched on demand and never committed. Each entry is a short ayah from the Alafasy 128 kbps release on everyayah.com; the reference is the Uthmani text from api.alquran.cloud.",
   "license": "Recitation audio: Mishary Rashid Alafasy, distributed publicly by everyayah.com for non-commercial use. Quran text: public domain. Review the source terms before redistributing audio.",
   "sampleRate": 16000,
   "samples": [
