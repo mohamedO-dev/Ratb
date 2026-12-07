@@ -10,10 +10,10 @@ The latest release is always on the
 
 | Phone | APK |
 | --- | --- |
-| Most phones (arm64) — recommended | [**Download app-arm64-v8a-release.apk**](https://github.com/mohamedO-dev/Ratb/releases/download/v0.3.0/app-arm64-v8a-release.apk) |
-| Older 32-bit phones | [Download app-armeabi-v7a-release.apk](https://github.com/mohamedO-dev/Ratb/releases/download/v0.3.0/app-armeabi-v7a-release.apk) |
+| Most phones (arm64) — recommended | [**Download app-arm64-v8a-release.apk**](https://github.com/mohamedO-dev/Ratb/releases/download/v0.4.0/app-arm64-v8a-release.apk) |
+| Older 32-bit phones | [Download app-armeabi-v7a-release.apk](https://github.com/mohamedO-dev/Ratb/releases/download/v0.4.0/app-armeabi-v7a-release.apk) |
 
-- Version **0.3.0** — Android **8.0+** (API 26+).
+- Version **0.4.0** — Android **8.0+** (API 26+).
 - The APK includes the full bundled **Hisn al-Muslim** book.
 - Speech recognition is optional; the on-device Nawah model (about 72 MB) is
   downloaded from inside the app.
@@ -59,8 +59,10 @@ blocked.
 | Engine | Notes |
 | --- | --- |
 | **Nawah** (default) | On-device ONNX model, small Arabic model, works offline. |
-| Vosk | On-device alternative, labelled low-accuracy for Quranic recitation. |
-| Android system recognizer | Opt-in only; may use the network. |
+
+The old Vosk engine is no longer selectable in Settings; its code and catalog
+entries remain for rollback. The Android system recognizer and the experimental
+Quran ASR model were removed.
 
 Models are downloaded on demand, verified by SHA-256, and can be deleted from
 Settings. See [ASR evaluation](docs/ASR_EVALUATION.md).
@@ -68,8 +70,7 @@ Settings. See [ASR evaluation](docs/ASR_EVALUATION.md).
 ## Privacy
 
 - No accounts, ads, analytics, or telemetry.
-- The network is used only for the optional ASR model download and the opt-in
-  system recognizer.
+- The network is used only for the optional ASR model download.
 - Speech stays on the device for local engines; transcripts are never logged.
 - Recordings are off by default and stay app-private when enabled.
 

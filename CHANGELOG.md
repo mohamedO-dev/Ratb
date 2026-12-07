@@ -8,6 +8,45 @@ with a `0.x` line until the first store release. Versions are `0.x.y`; see
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the `versionCode` formula and the
 release steps.
 
+## [0.4.0] - 2026-12-07
+
+### Added
+
+- Microphone picker under Settings → Speech recognition. Recognition can use the
+  system default input or a specific built-in, wired, Bluetooth, or USB
+  microphone; the choice is saved and resolved when a session starts, falling
+  back to the system default if that device is gone.
+- Add-new-dhikr button in the Tasbih counter, with a dialog for custom text.
+  Custom dhikr persist on the device, appear in the picker, and take part in
+  voice counting.
+- Live adhkar size preview in the font-size control, showing sample text at the
+  selected size and the current sp value.
+- ASR benchmark runner and results for quran-asr-small, with its evaluation
+  notes in `docs/ASR_EVALUATION.md`.
+
+### Changed
+
+- The morning/evening hero now switches at Fajr and Asr, with the evening window
+  running through the night, instead of splitting at Dhuhr and Maghrib; the
+  separate night phase is gone.
+- Zekr font-size steps are finer (18, 20, 22, 24, 26, 28, 30, 32, 36, 40 sp), so
+  a tap changes the adhkar text by a modest amount instead of several points.
+- The Tasbih microphone button scales and fades in when the counter screen opens.
+- Nawah is the only selectable recognition engine. Vosk stays in the code for
+  rollback, and stored Vosk settings migrate to Nawah.
+- Multi-file models are described by a generic `ONNX_BUNDLE` format rather than a
+  Nawah-specific one.
+
+### Removed
+
+- The Android system speech recognizer, including its manifest `<queries>` entry,
+  settings copy, and network warning. Recognition is now on-device only.
+- The playback-speed controls in the reader settings sheet and the Settings
+  screen. The stored speed and playback path remain, so playback uses the saved
+  value (1.0× by default).
+- Model directories left behind by removed engines (Whisper, quran-asr-small) are
+  now deleted on first launch.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
@@ -91,6 +130,8 @@ Nawah ASR engine and the azkar redesign.
 - Whisper was removed entirely; Nawah is the shipped default engine and stored
   Whisper preferences migrate to it.
 
-[Unreleased]: https://github.com/mohamedO-dev/-Ratb/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/mohamedO-dev/-Ratb/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/mohamedO-dev/-Ratb/releases/tag/v0.1.0
+[Unreleased]: https://github.com/mohamedO-dev/Ratb/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/mohamedO-dev/Ratb/releases/tag/v0.1.0

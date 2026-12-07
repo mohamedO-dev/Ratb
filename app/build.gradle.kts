@@ -27,8 +27,8 @@ android {
         targetSdk = 37
         // Version scheme and bump steps: docs/VERSIONING.md
         // versionCode = major * 10000 + minor * 100 + patch
-        versionCode = 300
-        versionName = "0.3.0"
+        versionCode = 400
+        versionName = "0.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
