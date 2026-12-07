@@ -203,7 +203,7 @@ class ModelInstallerTest {
             sha256 = "e".repeat(64),
             downloadBytes = modelFiles.sumOf { it.bytes },
             installedBytes = modelFiles.sumOf { it.bytes },
-            format = AsrModelFormat.NAWAH_ONNX_BUNDLE,
+            format = AsrModelFormat.ONNX_BUNDLE,
             files = modelFiles
         )
     }

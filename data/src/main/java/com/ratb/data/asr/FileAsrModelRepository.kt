@@ -55,9 +55,9 @@ constructor(
 
     init {
         scope.launch(Dispatchers.IO) {
-            // Whisper is no longer shipped; reclaim the large model files left
-            // behind by older installs before publishing the catalog status.
-            LEGACY_WHISPER_MODEL_IDS.forEach(store::delete)
+            // Removed engines' model files are no longer in the catalog; reclaim
+            // them before publishing the catalog status.
+            LEGACY_MODEL_IDS.forEach(store::delete)
             refresh()
         }
     }
@@ -245,10 +245,11 @@ constructor(
     }
 
     private companion object {
-        val LEGACY_WHISPER_MODEL_IDS = listOf(
+        val LEGACY_MODEL_IDS = listOf(
             "whisper-small-q5_1",
             "whisper-base-q5_1",
-            "whisper-tiny-q5_1"
+            "whisper-tiny-q5_1",
+            "quran-asr-small-int8"
         )
     }
 }

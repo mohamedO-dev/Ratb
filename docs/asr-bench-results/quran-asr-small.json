@@ -1,0 +1,119 @@
+{
+  "samples": 12,
+  "engines": [
+    {
+      "label": "quran-asr-small-int8",
+      "engine": "quran-asr-small/sherpa-onnx",
+      "model": "Abdou/quran-asr-small int8",
+      "modelBytes": 36081762,
+      "wer": 0.0,
+      "cer": 0.0,
+      "wordErrors": 0,
+      "referenceWords": 48,
+      "meanDecodeMillis": 88.9,
+      "p95DecodeMillis": 96.4,
+      "rtf": 0.017,
+      "peakRssMb": null,
+      "modelLoadMillis": 330.0,
+      "host": "desktop CPU, 2 threads",
+      "samples": [
+        {
+          "id": "001002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "103003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 9
+        },
+        {
+          "id": "108002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 3
+        },
+        {
+          "id": "108003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "112003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "112004",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "113002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 4
+        },
+        {
+          "id": "113003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 5
+        },
+        {
+          "id": "114002",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        },
+        {
+          "id": "114003",
+          "wer": 0.0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "referenceWords": 2
+        }
+      ]
+    }
+  ]
+}

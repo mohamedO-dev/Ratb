@@ -35,12 +35,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -89,7 +91,8 @@ import kotlin.math.abs
 fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val vibrator = rememberTapVibrator()
-    val phrases = stringArrayResource(R.array.tasbih_phrases)
+    val builtInPhrases = stringArrayResource(R.array.tasbih_phrases)
+    val phrases = builtInPhrases.toList() + state.customPhrases
     val phrase = phrases.getOrElse(state.phraseIndex) { phrases.first() }
     val visibleOrder = state.visibleOrder
     val countLabel = stringResource(R.string.tasbih_count_description, state.count)
@@ -98,6 +101,7 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
     val micState = LocalMicActionState.current
 
     var showPhraseManager by remember { mutableStateOf(false) }
+    var showAddPhrase by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var permanentlyDenied by remember { mutableStateOf(false) }
     val hasPermission = ContextCompat.checkSelfPermission(
@@ -187,7 +191,13 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            ManagePhrasesButton(onClick = { showPhraseManager = true })
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ManagePhrasesButton(onClick = { showPhraseManager = true })
+                AddPhraseButton(onClick = { showAddPhrase = true })
+            }
         }
 
         PhraseWheel(
@@ -202,6 +212,16 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
                 visible = state.visiblePhrases,
                 onToggle = viewModel::togglePhraseVisible,
                 onDismiss = { showPhraseManager = false }
+            )
+        }
+
+        if (showAddPhrase) {
+            AddPhraseDialog(
+                onAdd = { text ->
+                    viewModel.addCustomPhrase(text)
+                    showAddPhrase = false
+                },
+                onDismiss = { showAddPhrase = false }
             )
         }
 
@@ -289,10 +309,72 @@ private fun ManagePhrasesButton(onClick: () -> Unit) {
     }
 }
 
+/** Opens the editor for a custom dhikr. */
+@Composable
+private fun AddPhraseButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .size(38.dp)
+            .testTag("tasbih_add_phrase"),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = stringResource(R.string.tasbih_add_phrase),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** Asks for the text of a new dhikr; blank input cannot be added. */
+@Composable
+private fun AddPhraseDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val canAdd = text.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tasbih_add_phrase_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("tasbih_add_phrase_field"),
+                    label = { Text(stringResource(R.string.tasbih_add_phrase_label)) },
+                    singleLine = true
+                )
+                Text(
+                    text = stringResource(R.string.tasbih_add_phrase_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(text) }, enabled = canAdd) {
+                Text(stringResource(R.string.tasbih_add_phrase_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
 /** Ticks the dhikr that appear in the picker; at least one always stays. */
 @Composable
 private fun PhraseManagerDialog(
-    phrases: Array<String>,
+    phrases: List<String>,
     visible: Set<Int>,
     onToggle: (Int) -> Unit,
     onDismiss: () -> Unit

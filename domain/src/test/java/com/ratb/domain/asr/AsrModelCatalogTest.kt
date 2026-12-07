@@ -41,7 +41,7 @@ class AsrModelCatalogTest {
                     assertTrue(model.url.endsWith(".zip"))
                     assertTrue(model.installedBytes > model.downloadBytes)
                 }
-                AsrModelFormat.NAWAH_ONNX_BUNDLE -> {
+                AsrModelFormat.ONNX_BUNDLE -> {
                     assertEquals(AsrEngine.NAWAH, model.engine)
                     assertEquals(model.downloadBytes, model.files.sumOf { it.bytes })
                     assertTrue(model.files.isNotEmpty())
@@ -71,6 +71,5 @@ class AsrModelCatalogTest {
     fun `each engine has a default model`() {
         assertEquals(AsrModelCatalog.SmallArabic, AsrModelCatalog.defaultFor(AsrEngine.VOSK))
         assertEquals(AsrModelCatalog.NawahSmall, AsrModelCatalog.defaultFor(AsrEngine.NAWAH))
-        assertNull(AsrModelCatalog.defaultFor(AsrEngine.SYSTEM))
     }
 }

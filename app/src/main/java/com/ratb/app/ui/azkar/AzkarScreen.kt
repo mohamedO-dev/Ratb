@@ -139,7 +139,6 @@ private fun LazyGridScope.azkarGrid(
                                     group.sectionMatching(MORNING_KEYWORD)
                                 AzkarDayPhase.EVENING ->
                                     group.sectionMatching(EVENING_KEYWORD)
-                                AzkarDayPhase.NIGHT -> null
                             }
                             if (target != null) {
                                 onCategoryClick(target.key)
@@ -202,7 +201,6 @@ private fun MorningEveningHero(dayPhase: AzkarDayPhase, onClick: () -> Unit) {
     val titleRes = when (dayPhase) {
         AzkarDayPhase.MORNING -> R.string.azkar_group_morning
         AzkarDayPhase.EVENING -> R.string.azkar_group_evening
-        AzkarDayPhase.NIGHT -> R.string.azkar_group_morning_evening
     }
     Card(
         onClick = onClick,

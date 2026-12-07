@@ -480,25 +480,6 @@ private fun ReaderDefaultsCard(
                     )
                 }
             }
-
-            Text(
-                text = stringResource(R.string.reader_playback_speed),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SETTINGS_SPEEDS.forEach { speed ->
-                    FilterChip(
-                        selected = settings.playbackSpeed == speed,
-                        onClick = {
-                            onUpdateSettings { it.copy(playbackSpeed = speed) }
-                        },
-                        label = { Text("$speed×") }
-                    )
-                }
-            }
         }
     }
 }
@@ -517,5 +498,3 @@ private fun hideLevelLabel(level: HideLevel): Int = when (level) {
     HideLevel.HIDE_ALL -> R.string.hide_level_hide_all
     HideLevel.FIRST_WORD_HINT -> R.string.hide_level_first_word
 }
-
-private val SETTINGS_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

@@ -2,6 +2,13 @@
 
 package com.ratb.app.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,14 +262,23 @@ private fun RatbBottomBar(
             }
         }
 
-        if (showMic) {
+        AnimatedVisibility(
+            visible = showMic,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = scaleIn(
+                initialScale = 0.4f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + fadeIn(),
+            exit = scaleOut(targetScale = 0.6f) + fadeOut()
+        ) {
             RatbMicButton(
                 active = micActive,
                 onClick = onMicClick,
                 contentDescription = micDescription,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .testTag("mic_button")
+                modifier = Modifier.testTag("mic_button")
             )
         }
     }

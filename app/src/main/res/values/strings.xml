@@ -141,9 +141,10 @@
     <string name="reader_font_size">حجم الخط</string>
     <string name="reader_font_smaller">تصغير</string>
     <string name="reader_font_larger">تكبير</string>
+    <string name="reader_font_preview_label">معاينة حجم الأذكار</string>
+    <string name="reader_font_preview_sample">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</string>
     <string name="reader_show_tashkeel">إظهار التشكيل</string>
     <string name="reader_hide_level">مستوى الإخفاء</string>
-    <string name="reader_playback_speed">سرعة التشغيل</string>
     <string name="hide_level_show_all">إظهار الكل</string>
     <string name="hide_level_random_25">إخفاء 25٪</string>
     <string name="hide_level_random_50">إخفاء 50٪</string>
@@ -161,11 +162,8 @@
 
     <string name="settings_asr">التعرف على الصوت</string>
     <string name="settings_asr_hint">يعمل التعرف على الصوت داخل الجهاز بعد تنزيل النموذج. لا يُرسل الصوت إلى أي خادم، ولا يُحفظ التسجيل افتراضيًا.</string>
-    <string name="settings_asr_engine">محرّك التعرف</string>
     <string name="asr_engine_vosk">Vosk (داخل الجهاز)</string>
-    <string name="asr_engine_system">محرّك النظام</string>
     <string name="asr_engine_nawah">Nawah (داخل الجهاز)</string>
-    <string name="asr_engine_system_warning">قد يستخدم محرّك النظام الشبكة، وقد تختلف جودته حسب الجهاز. استخدم Nawah أو Vosk لضمان العمل دون اتصال.</string>
     <string name="asr_nawah_hint">Nawah هو المحرّك الافتراضي: نموذج عربي صغير (٧١ م.ب) يعمل داخل الجهاز دون اتصال.</string>
     <string name="asr_model_catalog">نماذج التعرف</string>
     <string name="asr_model_download_size">حجم التنزيل: %1$s</string>
@@ -179,6 +177,16 @@
     <string name="asr_model_active">النموذج المستخدم</string>
     <string name="asr_model_downloading">جارٍ التنزيل… %1$d٪</string>
     <string name="asr_model_verifying">جارٍ التحقق من الملف واستخراجه…</string>
+    <string name="asr_mic">الميكروفون</string>
+    <string name="asr_mic_default">الافتراضي (النظام)</string>
+    <string name="asr_mic_change">تغيير</string>
+    <string name="asr_mic_dialog_title">اختر الميكروفون</string>
+    <string name="asr_mic_close">إغلاق</string>
+    <string name="asr_mic_builtin">ميكروفون الجهاز</string>
+    <string name="asr_mic_wired">سماعة سلكية</string>
+    <string name="asr_mic_bluetooth">سماعة بلوتوث</string>
+    <string name="asr_mic_usb">ميكروفون USB</string>
+    <string name="asr_mic_other">ميكروفون</string>
     <string name="asr_wifi_only">التنزيل عبر Wi-Fi فقط</string>
     <string name="asr_wifi_only_hint">يمنع تنزيل النموذج عبر بيانات الجوال.</string>
     <string name="asr_save_recordings">حفظ التسجيلات الصوتية</string>
@@ -218,7 +226,6 @@
     <string name="asr_error_no_speech">لم يُسمع كلام. حاول مرة أخرى.</string>
     <string name="asr_error_unavailable">محرّك التعرف غير متاح على هذا الجهاز.</string>
     <string name="asr_error_internal">تعذّر تشغيل التعرف. حاول مرة أخرى.</string>
-    <string name="asr_vosk_accuracy_warning">نماذج Vosk العربية منخفضة الدقة في قياساتنا للتلاوة القرآنية. استخدمها فقط عند الحاجة إلى نموذج أصغر أو ذاكرة أقل.</string>
 
     <string name="recite_title">التلاوة</string>
     <string name="recite_hint">اقرأ الذكر بصوت واضح. تُقيَّم التلاوة بمطابقة النص، وليس بتجويد الصوت. لا يُحفظ الصوت افتراضيًا.</string>
@@ -326,6 +333,11 @@
     <string name="tasbih_manage_title">أذكار العدّاد</string>
     <string name="tasbih_manage_hint">أضف أو أزل الأذكار التي تظهر في شريط الذكر.</string>
     <string name="tasbih_manage_done">تم</string>
+    <string name="tasbih_add_phrase">إضافة ذكر جديد</string>
+    <string name="tasbih_add_phrase_title">ذكر جديد</string>
+    <string name="tasbih_add_phrase_label">نص الذكر</string>
+    <string name="tasbih_add_phrase_hint">يُضاف إلى شريط الذكر ويُحفظ على هذا الجهاز.</string>
+    <string name="tasbih_add_phrase_save">إضافة</string>
     <string name="tasbih_count_description">التسبيح، العدد %1$d</string>
     <string name="tasbih_voice_listening">جارٍ الاستماع… قل «%1$s»</string>
     <string name="tasbih_voice_detected">تم التعرف على الذكر (%1$d%%)</string>

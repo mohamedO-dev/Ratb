@@ -4,12 +4,12 @@ import com.ratb.core.model.AsrEngine
 
 /**
  * On-disk shape of a downloaded model. Vosk ships a zip that is extracted into
- * a directory; Nawah ships several ONNX graphs plus its config and tokenizer,
- * all stored in one directory.
+ * a directory; ONNX engines (Nawah) ship several files that are verified and
+ * stored together in one directory.
  */
 enum class AsrModelFormat {
     VOSK_ZIP,
-    NAWAH_ONNX_BUNDLE
+    ONNX_BUNDLE
 }
 
 /** One pinned file in a multi-file model bundle. */
@@ -82,7 +82,7 @@ object AsrModelCatalog {
         sha256 = "6d7844faf7f1258ff40e9dd56702255d14d31e8a83cdf0b008efa200f54ff0cb",
         downloadBytes = 71_830_395,
         installedBytes = 71_830_395,
-        format = AsrModelFormat.NAWAH_ONNX_BUNDLE,
+        format = AsrModelFormat.ONNX_BUNDLE,
         files = listOf(
             AsrModelFile(
                 name = "encoder.int8.onnx",
@@ -130,6 +130,5 @@ object AsrModelCatalog {
     fun defaultFor(engine: AsrEngine): AsrModelInfo? = when (engine) {
         AsrEngine.VOSK -> SmallArabic
         AsrEngine.NAWAH -> NawahSmall
-        AsrEngine.SYSTEM -> null
     }
 }

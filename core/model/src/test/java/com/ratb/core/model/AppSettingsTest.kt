@@ -49,6 +49,14 @@ class AppSettingsTest {
     }
 
     @Test
+    fun `negative microphone ids fall back to the system default`() {
+        assertEquals(
+            AppSettings.DEFAULT_ASR_MIC_DEVICE_ID,
+            AppSettings.Default.copy(asrMicDeviceId = -7).sanitized().asrMicDeviceId
+        )
+    }
+
+    @Test
     fun `blank ASR model id falls back to the default`() {
         assertEquals(
             AppSettings.DEFAULT_ASR_MODEL_ID,
@@ -57,17 +65,28 @@ class AppSettingsTest {
     }
 
     @Test
-    fun `legacy whisper model ids fall back to the default`() {
+    fun `legacy model ids fall back to the default`() {
         listOf(
             "whisper-small-q5_1",
             "whisper-base-q5_1",
-            "whisper-tiny-q5_1"
+            "whisper-tiny-q5_1",
+            "vosk-small-ar-0.3",
+            "vosk-ar-mgb2-0.4",
+            "quran-asr-small-int8"
         ).forEach { legacyId ->
             assertEquals(
                 AppSettings.DEFAULT_ASR_MODEL_ID,
                 AppSettings.Default.copy(asrModelId = legacyId).sanitized().asrModelId
             )
         }
+    }
+
+    @Test
+    fun `Vosk is no longer selectable`() {
+        assertEquals(
+            AsrEngine.NAWAH,
+            AppSettings.Default.copy(asrEngine = AsrEngine.VOSK).sanitized().asrEngine
+        )
     }
 
     @Test

@@ -205,7 +205,6 @@ fun ReaderScreen(
             onFontSizeChange = viewModel::setFontSize,
             onToggleTashkeel = viewModel::toggleTashkeel,
             onHideLevelChange = viewModel::setHideLevel,
-            onSpeedChange = viewModel::setPlaybackSpeed,
             onThemeChange = viewModel::setThemeMode
         )
     }
@@ -540,7 +539,6 @@ private fun ReaderSettingsSheet(
     onFontSizeChange: (Int) -> Unit,
     onToggleTashkeel: () -> Unit,
     onHideLevelChange: (HideLevel) -> Unit,
-    onSpeedChange: (Float) -> Unit,
     onThemeChange: (ThemeMode) -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -595,23 +593,6 @@ private fun ReaderSettingsSheet(
             }
 
             Text(
-                text = stringResource(R.string.reader_playback_speed),
-                style = MaterialTheme.typography.titleSmall
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SPEED_OPTIONS.forEach { speed ->
-                    FilterChip(
-                        selected = settings.playbackSpeed == speed,
-                        onClick = { onSpeedChange(speed) },
-                        label = { Text(speedLabel(speed)) }
-                    )
-                }
-            }
-
-            Text(
                 text = stringResource(R.string.settings_appearance),
                 style = MaterialTheme.typography.titleSmall
             )
@@ -646,8 +627,5 @@ private fun themeLabel(mode: ThemeMode): Int = when (mode) {
     ThemeMode.DARK -> R.string.theme_dark
 }
 
-private fun speedLabel(speed: Float): String = "$speed×"
-
 private const val LINE_HEIGHT_MULTIPLIER = 1.7f
 private const val MAX_REPEAT = 1_000
-private val SPEED_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)

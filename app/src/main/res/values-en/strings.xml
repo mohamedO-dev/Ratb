@@ -140,9 +140,10 @@
     <string name="reader_font_size">Font size</string>
     <string name="reader_font_smaller">Smaller</string>
     <string name="reader_font_larger">Larger</string>
+    <string name="reader_font_preview_label">Adhkar size preview</string>
+    <string name="reader_font_preview_sample">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</string>
     <string name="reader_show_tashkeel">Show tashkeel</string>
     <string name="reader_hide_level">Concealment level</string>
-    <string name="reader_playback_speed">Playback speed</string>
     <string name="hide_level_show_all">Show all</string>
     <string name="hide_level_random_25">Hide 25%</string>
     <string name="hide_level_random_50">Hide 50%</string>
@@ -160,10 +161,7 @@
 
     <string name="settings_asr">Speech recognition</string>
     <string name="settings_asr_hint">Recognition runs on-device after downloading a model. Audio is never sent to a server and recordings are not saved by default.</string>
-    <string name="settings_asr_engine">Recognition engine</string>
     <string name="asr_engine_vosk">Vosk (on-device)</string>
-    <string name="asr_engine_system">System engine</string>
-    <string name="asr_engine_system_warning">The system engine may use the network and its quality varies by device. Use Nawah or Vosk for guaranteed offline recognition.</string>
     <string name="asr_engine_nawah">Nawah (on-device)</string>
     <string name="asr_nawah_hint">Nawah is the default: a small Arabic model (71 MB) that runs fully on-device.</string>
     <string name="asr_model_catalog">Recognition models</string>
@@ -178,6 +176,16 @@
     <string name="asr_model_active">Model in use</string>
     <string name="asr_model_downloading">Downloading… %1$d%%</string>
     <string name="asr_model_verifying">Verifying and extracting…</string>
+    <string name="asr_mic">Microphone</string>
+    <string name="asr_mic_default">System default</string>
+    <string name="asr_mic_change">Change</string>
+    <string name="asr_mic_dialog_title">Choose microphone</string>
+    <string name="asr_mic_close">Close</string>
+    <string name="asr_mic_builtin">Built-in mic</string>
+    <string name="asr_mic_wired">Wired headset</string>
+    <string name="asr_mic_bluetooth">Bluetooth headset</string>
+    <string name="asr_mic_usb">USB mic</string>
+    <string name="asr_mic_other">Microphone</string>
     <string name="asr_wifi_only">Download over Wi-Fi only</string>
     <string name="asr_wifi_only_hint">Prevents model downloads over mobile data.</string>
     <string name="asr_save_recordings">Save voice recordings</string>
@@ -217,7 +225,6 @@
     <string name="asr_error_no_speech">No speech was heard. Try again.</string>
     <string name="asr_error_unavailable">Recognition is unavailable on this device.</string>
     <string name="asr_error_internal">Recognition could not start. Try again.</string>
-    <string name="asr_vosk_accuracy_warning">Vosk Arabic models measured low accuracy for Quranic recitation. Use them only when you need a smaller model or lower memory use.</string>
 
     <string name="recite_title">Recite</string>
     <string name="recite_hint">Recite the zekr clearly. Recitation is evaluated by text match, not by voice quality. Audio is not saved by default.</string>
@@ -325,6 +332,11 @@
     <string name="tasbih_manage_title">Counter dhikr</string>
     <string name="tasbih_manage_hint">Add or remove the dhikr shown in the picker.</string>
     <string name="tasbih_manage_done">Done</string>
+    <string name="tasbih_add_phrase">Add new dhikr</string>
+    <string name="tasbih_add_phrase_title">New dhikr</string>
+    <string name="tasbih_add_phrase_label">Dhikr text</string>
+    <string name="tasbih_add_phrase_hint">Added to the picker and saved on this device.</string>
+    <string name="tasbih_add_phrase_save">Add</string>
     <string name="tasbih_count_description">Tasbih count %1$d</string>
     <string name="tasbih_voice_listening">Listening… say “%1$s”</string>
     <string name="tasbih_voice_detected">Dhikr recognized (%1$d%%)</string>

@@ -30,7 +30,7 @@ class ModelInstaller(
 
     @Suppress("ReturnCount")
     fun install(download: File, model: AsrModelInfo): Result {
-        if (model.format == AsrModelFormat.NAWAH_ONNX_BUNDLE) {
+        if (model.format == AsrModelFormat.ONNX_BUNDLE) {
             return installBundle(model)
         }
 
@@ -49,7 +49,7 @@ class ModelInstaller(
 
         return when (model.format) {
             AsrModelFormat.VOSK_ZIP -> installArchive(download, model)
-            AsrModelFormat.NAWAH_ONNX_BUNDLE -> installBundle(model)
+            AsrModelFormat.ONNX_BUNDLE -> installBundle(model)
         }
     }
 

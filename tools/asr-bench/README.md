@@ -57,6 +57,19 @@ curl -LO https://huggingface.co/oddadmix/Nawah-ASR-60M-Max-Arabic-ONNX/resolve/m
 # The runner prefers encoder.int8.ort, decoder.ort / decoder.int8.onnx, and
 # joiner.ort / joiner.int8.onnx when those files are present, matching the app.
 
+# quran-asr-small (sherpa-onnx reference; the app uses its own Kotlin fbank)
+python3 -m venv /tmp/quran-asr-venv
+/tmp/quran-asr-venv/bin/pip install sherpa-onnx soundfile numpy
+curl -L -o /tmp/quran-asr/model.int8.onnx \
+  https://huggingface.co/Abdou/quran-asr-small/resolve/main/model.int8.onnx
+curl -L -o /tmp/quran-asr/tokens.txt \
+  https://huggingface.co/Abdou/quran-asr-small/resolve/main/tokens.txt
+/tmp/quran-asr-venv/bin/python tools/asr-bench/run_quran_asr.py \
+  --model /tmp/quran-asr/model.int8.onnx \
+  --tokens /tmp/quran-asr/tokens.txt \
+  --samples tools/asr-bench/.samples \
+  --out docs/asr-bench-results/quran-asr-small.json
+
 # whisper.cpp (one CLI process per sample; subtracts measured model load)
 git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper.cpp
 cmake -S /tmp/whisper.cpp -B /tmp/whisper.cpp/build -DCMAKE_BUILD_TYPE=Release

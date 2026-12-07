@@ -1,11 +1,15 @@
-# ASR evaluation (M5–M6, updated 2026-11-27)
+# ASR evaluation (M5–M6, updated 2026-12-06)
 
-> **Current status (2026-11-27):** Whisper was removed from the app. Nawah-ASR-60M
-> is the shipped default, Vosk remains selectable, and the system recognizer is
-> the opt-in fallback. The Whisper benchmark numbers below are kept as historical
-> evidence and are not produced by the current app.
+> **Current status (2026-12-06):** Nawah-ASR-60M is the only selectable
+> on-device engine. Vosk remains in the codebase for rollback but is no longer
+> selectable, and the Android system recognizer was removed. The experimental
+> quran-asr-small model was integrated and removed the same day: it is
+> Quran-only and collapses repeated phrases, so it cannot count azkar
+> repetitions. The Whisper and quran-asr benchmark numbers below are kept as
+> historical evidence and are not produced by the current app.
 
-**Date:** 2026-11-21 (Nawah update 2026-11-23; Whisper removal 2026-11-27)
+**Date:** 2026-11-21 (Nawah update 2026-11-23; Whisper removal 2026-11-27;
+quran-asr experiment and removal 2026-12-06)
 **Raw results:** [`asr-bench-results/`](asr-bench-results/)
 **Tooling:** [`tools/asr-bench/`](../tools/asr-bench/README.md)
 
@@ -159,6 +163,41 @@ Known limits:
   repository metadata. The model is downloaded only on explicit user action and
   is never bundled, but redistribution remains a release-gate question.
 
+### quran-asr-small (evaluated and removed 2026-12-06)
+
+[`Abdou/quran-asr-small`](https://huggingface.co/Abdou/quran-asr-small) is a
+33M-parameter Zipformer-CTC trained on Quran recitation. The app downloads an
+int8 ONNX bundle (`model.int8.onnx`, 36.1 MB), its vocabulary (`tokens.txt`),
+and the model's `spelling.json` word table — 36.2 MB in total. The model is
+MIT-licensed, unlike Nawah.
+
+- **Features.** The model expects 80-bin Kaldi fbank (25/10 ms Povey window, DC
+  removal, pre-emphasis 0.97, 512-point FFT, 20–7600 Hz, `snip_edges=false`,
+  samples in `[-1, 1]`). `QuranFbank` is a direct Kotlin port of the recipe in
+  the model card, so the app does not need torch, sherpa-onnx, or a second
+  native runtime. `QuranFbankTest` pins the output against the reference
+  implementation.
+- **Decode.** Greedy CTC over the 31-token vocabulary; repeats and the blank are
+  dropped. The model emits Uthmani rasm without tashkeel (`العلمين`, `الانسن`);
+  `spelling.json` rewrites those words to standard spelling (`العالمين`,
+  `الإنسان`) before the app's matcher sees them.
+- **Measured on the twelve bench clips.** 0.0% WER / 0.0% CER, 88.9 ms mean,
+  RTF 0.017 on the desktop sherpa-onnx path. **This number is optimistic:** the
+  clips are Mishary Alafasy, who is very likely in the model's EveryAyah
+  training data. The model card's held-out numbers are 4.49% WER / 2.17% CER
+  overall, 0.69% on unseen studio reciters, and 10.45% on phone recordings.
+- **Scope.** Quran-only. It has not been benchmarked on azkar recordings; it
+  will force non-Quran Arabic into Quranic spelling and is expected to be a poor
+  fit for general azkar. Nawah remains the default for that reason.
+- **App integration (removed).** It was wired as `AsrEngine.QURAN_ASR` with its
+  own engine, model loader, Kotlin fbank, and `quran-asr-small-int8` catalog
+  entry, in place of Vosk in Settings. It was removed together with the Android
+  system recognizer on 2026-12-06 after testing found two blockers for Ratb's
+  counters: a dhikr is outside its domain (TTS "سبحان الله" decoded as
+  `صبحن لي`), and repeated phrases collapse to one occurrence (the same ayah
+  twice decoded once, in both this app's decoder and the official sherpa-onnx
+  runtime). Nawah remains the engine for azkar and counting.
+
 ## Decision
 
 **Current default: Nawah-ASR-60M (`nawah-asr-60m-int8`).**
@@ -167,11 +206,16 @@ Known limits:
   decode and RTF 0.03 on the API 36 x86_64 emulator. That is materially faster
   and more accurate than the historical Whisper small result (16.7% WER,
   2,826 ms mean).
-- Vosk remains selectable as a low-memory option, but Settings labels it as
-  low-accuracy for Quranic recitation. It is not a fallback for grading.
-- The Android system recognizer remains the no-download fallback. It may use the
-  network on some devices (the UI warns about this), so it is opt-in and never
-  selected automatically when a local model exists.
+- quran-asr-small was removed on 2026-12-06. It was accurate on single Quran
+  clips but Quran-only and unable to report repeated phrases, so it could not
+  drive Tasbih or azkar counting. Its numbers above remain as evaluation
+  history.
+- Vosk is no longer selectable. Its code, dependency, and catalog entries remain
+  for rollback and for the existing Vosk benchmark harness; stored Vosk settings
+  migrate to Nawah.
+- The Android system recognizer was removed on 2026-12-06. It was opt-in
+  because it could use the network; the app now ships only on-device
+  recognition.
 - Whisper and its three model entries were removed on 2026-11-27. Existing
   installs are migrated to Nawah on read, and the model repository deletes the
   old Whisper model directories.
@@ -199,6 +243,13 @@ archives:
 - Twelve short ayahs from one reciter are not a substitute for the azkar corpus
   or for multiple speakers. The decision should be re-checked with consented
   azkar recordings before release; the tooling is ready for that.
+- quran-asr-small's 0.0% bench result is not a generalization score: the bench
+  reciter is likely in its training data. Its held-out phone-recording error is
+  an order of magnitude higher. It had no azkar evaluation, and its inability
+  to repeat phrases is why it was removed.
+- The quran-asr fbank was a Kotlin port, not the reference sherpa-onnx
+  implementation. It matched the reference off-device but never ran on arm64
+  phone hardware before removal.
 - WER is strict. Recite mode uses a tolerant word matcher, so a few errors are
   less damaging than the raw WER suggests; the ranking is still clear.
 - Nawah has been measured on the x86_64 emulator but not on arm64 phone
@@ -234,6 +285,12 @@ python3 tools/asr-bench/run_nawah.py \
   --fbank data/src/main/assets/nawah/fbank.onnx \
   --samples tools/asr-bench/.samples \
   --out docs/asr-bench-results/nawah-onnx.json
+# quran-asr-small (sherpa-onnx reference; same 80-bin fbank recipe as the app)
+/tmp/quran-asr-venv/bin/python tools/asr-bench/run_quran_asr.py \
+  --model /tmp/quran-asr/model.int8.onnx \
+  --tokens /tmp/quran-asr/tokens.txt \
+  --samples tools/asr-bench/.samples \
+  --out docs/asr-bench-results/quran-asr-small.json
 python3 tools/asr-bench/score.py \
   --manifest tools/asr-bench/.samples/manifest.json \
   --results docs/asr-bench-results/*.json

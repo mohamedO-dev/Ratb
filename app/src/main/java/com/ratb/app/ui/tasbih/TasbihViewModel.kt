@@ -6,7 +6,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ratb.app.R
-import com.ratb.core.model.AsrEngine
 import com.ratb.data.asr.AsrEngineFactory
 import com.ratb.domain.asr.AsrError
 import com.ratb.domain.asr.AsrEvent
@@ -56,6 +55,7 @@ data class TasbihUiState(
     val target: Int? = DEFAULT_TARGET,
     val phraseIndex: Int = 0,
     val visiblePhrases: Set<Int> = emptySet(),
+    val customPhrases: List<String> = emptyList(),
     val voice: TasbihVoiceUiState = TasbihVoiceUiState()
 ) {
     /** Repetitions for the selected phrase only; every phrase counts on its own. */
@@ -85,9 +85,15 @@ constructor(
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val allPhrases = context.resources
+    private val builtInPhrases = context.resources
         .getStringArray(R.array.tasbih_phrases_arabic)
         .toList()
+
+    /** Dhikr added by the user, kept after the built-in ones in insertion order. */
+    private var customPhrases: List<String> = loadCustomPhrases()
+
+    /** Built-in and custom dhikr; indices stay stable as custom ones are appended. */
+    private val allPhrases: List<String> get() = builtInPhrases + customPhrases
 
     /** Canonical indices currently in the picker, in the order they are shown. */
     private var visibleOrder: List<Int> = emptyList()
@@ -174,6 +180,30 @@ constructor(
         save()
     }
 
+    /**
+     * Appends a custom dhikr to the picker and selects it. Text that already
+     * exists in the picker is selected instead of added a second time.
+     */
+    fun addCustomPhrase(text: String) {
+        val phrase = text.trim()
+        if (phrase.isEmpty()) return
+        val existing = allPhrases.indexOfFirst { it.trim() == phrase }
+        val index = if (existing >= 0) {
+            existing
+        } else {
+            customPhrases = customPhrases + phrase
+            allPhrases.lastIndex
+        }
+        val current = _uiState.value
+        applyVisibility(
+            current.copy(
+                customPhrases = customPhrases,
+                visiblePhrases = current.visiblePhrases + index,
+                phraseIndex = index
+            )
+        )
+    }
+
     /** Adds or removes a dhikr from the picker. The last visible dhikr stays. */
     fun togglePhraseVisible(index: Int) {
         val current = _uiState.value
@@ -258,7 +288,7 @@ constructor(
         startJob?.cancel()
         startJob = viewModelScope.launch {
             val settings = settingsRepository.settings.first()
-            continuousSession = settings.asrEngine != AsrEngine.SYSTEM
+            continuousSession = true
             val active = engineFactory.create(settings.asrEngine)
             val previous = engine
             if (previous != null && previous !== active) {
@@ -505,18 +535,36 @@ constructor(
         return TasbihUiState(
             target = storedTarget.takeIf { it != TasbihUiState.FREE_TARGET },
             phraseIndex = storedPhrase.takeIf { it in storedVisible } ?: storedVisible.min(),
-            visiblePhrases = storedVisible
+            visiblePhrases = storedVisible,
+            customPhrases = customPhrases
         ).also { rebuildMatcher(it.visibleOrder) }
+    }
+
+    private fun loadCustomPhrases(): List<String> {
+        val count = prefs.getInt(KEY_CUSTOM_COUNT, 0)
+        return (0 until count)
+            .mapNotNull { index -> prefs.getString(customKey(index), null) }
+            .filter { it.isNotBlank() }
     }
 
     private fun save() {
         val state = _uiState.value
-        prefs.edit()
+        val previouslyStored = prefs.getInt(KEY_CUSTOM_COUNT, 0)
+        val editor = prefs.edit()
             .putInt(KEY_TARGET, state.target ?: TasbihUiState.FREE_TARGET)
             .putInt(KEY_PHRASE, state.phraseIndex)
             .putString(KEY_VISIBLE, state.visibleOrder.joinToString(SEPARATOR))
-            .apply()
+            .putInt(KEY_CUSTOM_COUNT, state.customPhrases.size)
+        state.customPhrases.forEachIndexed { index, phrase ->
+            editor.putString(customKey(index), phrase)
+        }
+        for (index in state.customPhrases.size until previouslyStored) {
+            editor.remove(customKey(index))
+        }
+        editor.apply()
     }
+
+    private fun customKey(index: Int): String = KEY_CUSTOM_PREFIX + index
 
     override fun onCleared() {
         voiceEnabled = false
@@ -539,6 +587,8 @@ constructor(
         const val KEY_TARGET = "target"
         const val KEY_PHRASE = "phrase"
         const val KEY_VISIBLE = "visible_phrases"
+        const val KEY_CUSTOM_COUNT = "custom_phrase_count"
+        const val KEY_CUSTOM_PREFIX = "custom_phrase_"
         const val SEPARATOR = ","
         const val EFFECT_BUFFER = 8
         const val RESTART_DELAY_MILLIS = 600L

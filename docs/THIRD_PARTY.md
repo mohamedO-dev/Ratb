@@ -40,6 +40,9 @@ used for zekr text (regular and bold). Each weight is a separate static file.
 Vosk and ONNX Runtime are Gradle dependencies. `ffmpeg` is used by the
 developer-only sample script to convert public MP3s and is not shipped.
 
+Vosk is no longer selectable in Settings, but the dependency and catalog entries
+remain for rollback. Removing them is a follow-up cleanup.
+
 ## ASR models
 
 ASR models are **not** bundled in the APK. The model manager shows the model

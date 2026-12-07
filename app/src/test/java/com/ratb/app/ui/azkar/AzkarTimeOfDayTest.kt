@@ -20,23 +20,32 @@ class AzkarTimeOfDayTest {
     private val zone = ZoneId.of("Africa/Cairo")
 
     @Test
+    fun `fajr starts the morning`() {
+        assertEquals(AzkarDayPhase.MORNING, phaseAt(5, 0))
+    }
+
+    @Test
     fun `before sunrise is morning`() {
         assertEquals(AzkarDayPhase.MORNING, phaseAt(5, 30))
     }
 
     @Test
-    fun `just after midnight is morning`() {
-        assertEquals(AzkarDayPhase.MORNING, phaseAt(0, 30))
+    fun `after noon is still morning until asr`() {
+        assertEquals(AzkarDayPhase.MORNING, phaseAt(12, 30))
+        assertEquals(AzkarDayPhase.MORNING, phaseAt(14, 59))
     }
 
     @Test
-    fun `after noon and before maghrib is evening`() {
+    fun `asr starts the evening`() {
+        assertEquals(AzkarDayPhase.EVENING, phaseAt(15, 0))
         assertEquals(AzkarDayPhase.EVENING, phaseAt(15, 30))
     }
 
     @Test
-    fun `after maghrib is night`() {
-        assertEquals(AzkarDayPhase.NIGHT, phaseAt(20, 0))
+    fun `evening runs after maghrib and until fajr`() {
+        assertEquals(AzkarDayPhase.EVENING, phaseAt(20, 0))
+        assertEquals(AzkarDayPhase.EVENING, phaseAt(0, 30))
+        assertEquals(AzkarDayPhase.EVENING, phaseAt(4, 59))
     }
 
     private fun phaseAt(hour: Int, minute: Int): AzkarDayPhase = AzkarTimeOfDay.phaseAt(

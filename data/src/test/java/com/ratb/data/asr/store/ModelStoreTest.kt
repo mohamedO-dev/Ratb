@@ -36,7 +36,7 @@ class ModelStoreTest {
         sha256 = "d".repeat(64),
         downloadBytes = 100L,
         installedBytes = 100L,
-        format = AsrModelFormat.NAWAH_ONNX_BUNDLE,
+        format = AsrModelFormat.ONNX_BUNDLE,
         files = listOf(
             AsrModelFile(name = "encoder.int8.onnx", url = "", sha256 = "", bytes = 61_802_504L),
             AsrModelFile(name = "decoder.onnx", url = "", sha256 = "", bytes = 8_381_676L),
@@ -150,7 +150,7 @@ class ModelStoreTest {
             store.installedPath(
                 nawahModel.id,
                 nawahModel.sha256,
-                AsrModelFormat.NAWAH_ONNX_BUNDLE
+                AsrModelFormat.ONNX_BUNDLE
             )?.absolutePath
         )
     }

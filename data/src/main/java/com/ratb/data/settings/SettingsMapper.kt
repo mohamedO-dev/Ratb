@@ -16,6 +16,7 @@ internal object SettingsMapper {
     private val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
     private val ASR_ENGINE = stringPreferencesKey("asr_engine")
     private val ASR_MODEL_ID = stringPreferencesKey("asr_model_id")
+    private val ASR_MIC_DEVICE_ID = intPreferencesKey("asr_mic_device_id")
     private val ASR_WIFI_ONLY = booleanPreferencesKey("asr_wifi_only")
     private val SAVE_RECORDINGS = booleanPreferencesKey("save_recordings")
     private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
@@ -35,6 +36,7 @@ internal object SettingsMapper {
             playbackSpeed = preferences[PLAYBACK_SPEED] ?: defaults.playbackSpeed,
             asrEngine = preferences[ASR_ENGINE].toEnumOrDefault(defaults.asrEngine),
             asrModelId = preferences[ASR_MODEL_ID] ?: defaults.asrModelId,
+            asrMicDeviceId = preferences[ASR_MIC_DEVICE_ID] ?: defaults.asrMicDeviceId,
             asrWifiOnly = preferences[ASR_WIFI_ONLY] ?: defaults.asrWifiOnly,
             saveRecordings = preferences[SAVE_RECORDINGS] ?: defaults.saveRecordings,
             notificationsEnabled = preferences[NOTIFICATIONS] ?: defaults.notificationsEnabled,
@@ -55,6 +57,7 @@ internal object SettingsMapper {
         preferences[PLAYBACK_SPEED] = sanitized.playbackSpeed
         preferences[ASR_ENGINE] = sanitized.asrEngine.name
         preferences[ASR_MODEL_ID] = sanitized.asrModelId
+        preferences[ASR_MIC_DEVICE_ID] = sanitized.asrMicDeviceId
         preferences[ASR_WIFI_ONLY] = sanitized.asrWifiOnly
         preferences[SAVE_RECORDINGS] = sanitized.saveRecordings
         preferences[NOTIFICATIONS] = sanitized.notificationsEnabled

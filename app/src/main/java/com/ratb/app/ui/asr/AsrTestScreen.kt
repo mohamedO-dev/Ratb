@@ -223,13 +223,11 @@ fun AsrTestScreen(modifier: Modifier = Modifier, viewModel: AsrTestViewModel = h
             }
         }
 
-        if (state.engine != AsrEngine.SYSTEM) {
-            Text(
-                text = stringResource(R.string.asr_test_model_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = stringResource(R.string.asr_test_model_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -300,6 +298,5 @@ private fun engineName(engine: AsrEngine): String = stringResource(
     when (engine) {
         AsrEngine.VOSK -> R.string.asr_engine_vosk
         AsrEngine.NAWAH -> R.string.asr_engine_nawah
-        AsrEngine.SYSTEM -> R.string.asr_engine_system
     }
 )

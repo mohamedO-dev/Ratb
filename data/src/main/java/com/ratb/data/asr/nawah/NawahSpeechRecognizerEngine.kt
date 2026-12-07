@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Process
@@ -152,7 +154,7 @@ constructor(
             }
 
             val recorder = try {
-                createRecorder(config)
+                createRecorder(config, settings.asrMicDeviceId)
             } catch (error: Exception) {
                 modelCache.release(modelPath)
                 emitError(AsrError.UNAVAILABLE, error.javaClass.simpleName)
@@ -204,7 +206,7 @@ constructor(
     }
 
     @SuppressLint("MissingPermission")
-    private fun createRecorder(config: AsrSessionConfig): AudioRecord {
+    private fun createRecorder(config: AsrSessionConfig, micDeviceId: Int): AudioRecord {
         val minimumBuffer = AudioRecord.getMinBufferSize(
             config.sampleRateHz,
             AudioFormat.CHANNEL_IN_MONO,
@@ -222,12 +224,22 @@ constructor(
             recorder.release()
             error("AudioRecord could not be initialized")
         }
+        // A device that has since been unplugged simply leaves the default
+        // routing in place; AudioRecord reports failure through its return value.
+        preferredMicrophone(micDeviceId)?.let(recorder::setPreferredDevice)
         recorder.startRecording()
         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             recorder.release()
             error("AudioRecord did not start")
         }
         return recorder
+    }
+
+    private fun preferredMicrophone(deviceId: Int): AudioDeviceInfo? {
+        if (deviceId < 0) return null
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        return audioManager?.getDevices(AudioManager.GET_DEVICES_INPUTS)
+            ?.firstOrNull { device -> device.id == deviceId }
     }
 
     private fun createRecording(config: AsrSessionConfig): WavPcm16Writer? {

@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class AsrTestUiState(
-    val engine: AsrEngine = AsrEngine.VOSK,
+    val engine: AsrEngine = AsrEngine.NAWAH,
     val isStarting: Boolean = false,
     val isListening: Boolean = false,
     val isStopping: Boolean = false,

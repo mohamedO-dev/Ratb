@@ -121,7 +121,7 @@ class ModelStore(private val rootDir: File, private val json: Json = DefaultJson
         }
         return when (format) {
             AsrModelFormat.VOSK_ZIP,
-            AsrModelFormat.NAWAH_ONNX_BUNDLE ->
+            AsrModelFormat.ONNX_BUNDLE ->
                 extractedDir(modelId).takeIf(File::isDirectory)
         }
     }

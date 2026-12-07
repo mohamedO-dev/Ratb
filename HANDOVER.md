@@ -133,10 +133,8 @@ Artefacts: `docs/asr-bench-results/nawah-onnx.{json,md}`,
 1. **Commit the Nawah engine** — done in `0f69733`; kept here as history.
 2. **ASR validation.** Nawah is now the default (71.8 MB, 8.3% WER, RTF 0.03 on
    x86_64). It still needs a wider azkar accuracy run and an arm64 latency
-   measurement. Candidate models to evaluate next: the Apache-2.0
-   Nawah-ASR-118M-v5 (speech-LLM, needs ONNX + quantization) and
-   lemura-arabic-asr-lite (NeMo FastConformer-CTC, cc-by-4.0, needs an ONNX
-   export).
+   measurement. Next candidate: the Apache-2.0 Nawah-ASR-118M-v5 (speech-LLM,
+   needs ONNX + quantization).
 3. **Remaining M6–M9 validation** on a device: recognition/recite stop behavior,
    reminder delivery, TalkBack, 200% font scale, rotation, airplane mode, and the
    physical Mi 9T check.

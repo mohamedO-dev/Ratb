@@ -25,7 +25,8 @@ class SettingsMapperTest {
                 showTashkeel = false,
                 defaultHideLevel = HideLevel.RANDOM_50,
                 asrEngine = AsrEngine.NAWAH,
-                asrModelId = "vosk-ar-mgb2-0.4",
+                asrModelId = "nawah-asr-60m-int8",
+                asrMicDeviceId = 12,
                 asrWifiOnly = false,
                 saveRecordings = true,
                 notificationsEnabled = false,
@@ -79,6 +80,47 @@ class SettingsMapperTest {
             mutablePreferencesOf(
                 stringPreferencesKey("asr_engine") to "WHISPER",
                 stringPreferencesKey("asr_model_id") to "whisper-small-q5_1"
+            )
+
+        val settings = SettingsMapper.fromPreferences(preferences)
+
+        assertEquals(AsrEngine.NAWAH, settings.asrEngine)
+        assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, settings.asrModelId)
+    }
+
+    @Test
+    fun `stored Quran ASR preferences migrate to Nawah`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("asr_engine") to "QURAN_ASR",
+                stringPreferencesKey("asr_model_id") to "quran-asr-small-int8"
+            )
+
+        val settings = SettingsMapper.fromPreferences(preferences)
+
+        assertEquals(AsrEngine.NAWAH, settings.asrEngine)
+        assertEquals(AppSettings.DEFAULT_ASR_MODEL_ID, settings.asrModelId)
+    }
+
+    @Test
+    fun `stored system engine preferences migrate to Nawah`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("asr_engine") to "SYSTEM"
+            )
+
+        assertEquals(
+            AsrEngine.NAWAH,
+            SettingsMapper.fromPreferences(preferences).asrEngine
+        )
+    }
+
+    @Test
+    fun `stored Vosk preferences migrate to Nawah`() {
+        val preferences =
+            mutablePreferencesOf(
+                stringPreferencesKey("asr_engine") to "VOSK",
+                stringPreferencesKey("asr_model_id") to "vosk-ar-mgb2-0.4"
             )
 
         val settings = SettingsMapper.fromPreferences(preferences)

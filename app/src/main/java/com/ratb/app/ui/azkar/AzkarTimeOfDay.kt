@@ -14,15 +14,13 @@ import kotlinx.coroutines.delay
 /** Which side of the day the morning/evening hero should reflect. */
 enum class AzkarDayPhase {
     MORNING,
-    EVENING,
-    NIGHT
+    EVENING
 }
 
 /**
- * Chooses the hero phase from the local solar day: morning until Dhuhr, evening
- * until Maghrib, and night afterwards. This keeps "morning azkar" visible before
- * sunrise and "evening azkar" visible before Maghrib, as requested, while the
- * rest of the afternoon still reads as evening.
+ * Chooses the hero phase from the local solar day: morning from Fajr until Asr,
+ * and evening from Asr until Fajr. The evening window therefore runs through
+ * the night, so a given clock time always belongs to exactly one window.
  */
 object AzkarTimeOfDay {
     fun phaseAt(
@@ -30,11 +28,8 @@ object AzkarTimeOfDay {
         times: PrayerTimes = PrayerTimesCalculator.forDateTime(now)
     ): AzkarDayPhase {
         val time = now.toLocalTime()
-        return when {
-            time.isBefore(times.dhuhr) -> AzkarDayPhase.MORNING
-            time.isBefore(times.maghrib) -> AzkarDayPhase.EVENING
-            else -> AzkarDayPhase.NIGHT
-        }
+        val isMorning = !time.isBefore(times.fajr) && time.isBefore(times.asr)
+        return if (isMorning) AzkarDayPhase.MORNING else AzkarDayPhase.EVENING
     }
 
     fun phaseNow(): AzkarDayPhase = phaseAt(ZonedDateTime.now())
@@ -42,7 +37,7 @@ object AzkarTimeOfDay {
 
 /**
  * Re-reads the phase once a minute so the hero switches while the screen stays
- * open across Dhuhr or Maghrib.
+ * open across Fajr or Asr.
  */
 @Composable
 internal fun rememberAzkarDayPhase(): AzkarDayPhase {
