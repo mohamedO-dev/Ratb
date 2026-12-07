@@ -2,8 +2,6 @@
 
 package com.ratb.app.ui.asr
 
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,12 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,15 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -177,118 +168,6 @@ fun AsrSettingsCard(
                 )
             }
         }
-    }
-}
-
-/**
- * Points recognition at a specific input device. The stored
- * `AudioDeviceInfo.id` is resolved when a session starts, so an unplugged
- * headset falls back to the system default instead of failing the session.
- */
-@Composable
-private fun MicrophoneRow(selectedId: Int, onSelect: (Int) -> Unit) {
-    val context = LocalContext.current
-    var picking by remember { mutableStateOf(false) }
-    val devices = remember(selectedId, picking) {
-        context.getSystemService(AudioManager::class.java)
-            ?.getDevices(AudioManager.GET_DEVICES_INPUTS)
-            ?.toList()
-            .orEmpty()
-    }
-    val selected = devices.firstOrNull { device -> device.id == selectedId }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.asr_mic))
-            Text(
-                text = selected?.let { device -> micLabel(device) }
-                    ?: stringResource(R.string.asr_mic_default),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        TextButton(
-            onClick = { picking = true },
-            modifier = Modifier.testTag("asr_mic_change")
-        ) {
-            Text(stringResource(R.string.asr_mic_change))
-        }
-    }
-
-    if (picking) {
-        AlertDialog(
-            onDismissRequest = { picking = false },
-            title = { Text(stringResource(R.string.asr_mic_dialog_title)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    MicOption(
-                        label = stringResource(R.string.asr_mic_default),
-                        selected = selected == null,
-                        onClick = {
-                            onSelect(AppSettings.DEFAULT_ASR_MIC_DEVICE_ID)
-                            picking = false
-                        }
-                    )
-                    devices.forEach { device ->
-                        MicOption(
-                            label = micLabel(device),
-                            selected = device.id == selectedId,
-                            onClick = {
-                                onSelect(device.id)
-                                picking = false
-                            }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { picking = false }) {
-                    Text(stringResource(R.string.asr_mic_close))
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun MicOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(
-            text = label,
-            modifier = Modifier.padding(start = 8.dp)
-        )
-    }
-}
-
-@Composable
-private fun micLabel(device: AudioDeviceInfo): String {
-    val kind = stringResource(
-        when (device.type) {
-            AudioDeviceInfo.TYPE_BUILTIN_MIC -> R.string.asr_mic_builtin
-            AudioDeviceInfo.TYPE_WIRED_HEADSET -> R.string.asr_mic_wired
-            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-            AudioDeviceInfo.TYPE_BLE_HEADSET -> R.string.asr_mic_bluetooth
-            AudioDeviceInfo.TYPE_USB_DEVICE,
-            AudioDeviceInfo.TYPE_USB_HEADSET,
-            AudioDeviceInfo.TYPE_USB_ACCESSORY -> R.string.asr_mic_usb
-            else -> R.string.asr_mic_other
-        }
-    )
-    val name = device.productName?.toString().orEmpty()
-    return if (name.isBlank() || name.equals(kind, ignoreCase = true)) {
-        kind
-    } else {
-        "$kind · $name"
     }
 }
 

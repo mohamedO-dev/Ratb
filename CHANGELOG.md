@@ -12,10 +12,15 @@ release steps.
 
 ### Added
 
-- Microphone picker under Settings → Speech recognition. Recognition can use the
-  system default input or a specific built-in, wired, Bluetooth, or USB
-  microphone; the choice is saved and resolved when a session starts, falling
-  back to the system default if that device is gone.
+- Microphone picker under Settings → Speech recognition. It lists the phone's
+  main mic plus any connected headset, labelled with the headset's own
+  Bluetooth name ("soundcore Life U2i") rather than the generic or phone-model
+  name some ROMs report. The choice is saved and resolved when a session starts,
+  falling back to the system default if that device is gone.
+- Bluetooth headsets are now routed through SCO for the duration of a session
+  and released afterwards, so recognition records from the headset mic instead
+  of silently continuing on the phone mic. On Android 12+ the picker asks for
+  the nearby-devices permission it needs to read device names.
 - Add-new-dhikr button in the Tasbih counter, with a dialog for custom text.
   Custom dhikr persist on the device, appear in the picker, and take part in
   voice counting.

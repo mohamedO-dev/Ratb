@@ -9,6 +9,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
@@ -153,8 +154,8 @@ constructor(
                 return AsrStartResult.Failed(AsrError.MODEL_CORRUPT)
             }
 
-            val recorder = try {
-                createRecorder(config, settings.asrMicDeviceId)
+            val capture = try {
+                openCapture(config, settings.asrMicDeviceId)
             } catch (error: Exception) {
                 modelCache.release(modelPath)
                 emitError(AsrError.UNAVAILABLE, error.javaClass.simpleName)
@@ -164,7 +165,8 @@ constructor(
             val newSession = Session(
                 modelPath = modelPath,
                 nawahContext = nawahModel,
-                recorder = recorder,
+                recorder = capture.recorder,
+                scoActive = capture.scoActive,
                 config = config,
                 recording = createRecording(config)
             )
@@ -205,8 +207,65 @@ constructor(
         decodeDispatcher.close()
     }
 
+    /**
+     * A Bluetooth headset only delivers audio once SCO is routed, which Android
+     * does not do on its own: `startBluetoothSco` (Android 11 and lower) or the
+     * communication device (Android 12+) has to be set before recording starts.
+     */
+    @Suppress("TooGenericExceptionCaught") // A failed recorder must release SCO again.
+    private suspend fun openCapture(
+        config: AsrSessionConfig,
+        micDeviceId: Int
+    ): Capture = withContext(Dispatchers.IO) {
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        val preferred = preferredMicrophone(micDeviceId)
+        val scoActive = preferred?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO &&
+            startBluetoothSco(audioManager, preferred)
+        try {
+            Capture(createRecorder(config, preferred), scoActive)
+        } catch (error: Exception) {
+            if (scoActive) stopBluetoothSco(audioManager)
+            throw error
+        }
+    }
+
+    private fun startBluetoothSco(audioManager: AudioManager?, device: AudioDeviceInfo): Boolean =
+        when {
+            audioManager == null -> false
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                audioManager.setCommunicationDevice(device)
+            else -> legacyStartBluetoothSco(audioManager)
+        }
+
+    @Suppress("DEPRECATION")
+    private fun legacyStartBluetoothSco(audioManager: AudioManager): Boolean {
+        audioManager.startBluetoothSco()
+        audioManager.isBluetoothScoOn = true
+        val deadline = SystemClock.elapsedRealtime() + SCO_TIMEOUT_MILLIS
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (audioManager.isBluetoothScoOn) return true
+            Thread.sleep(SCO_POLL_MILLIS)
+        }
+        return audioManager.isBluetoothScoOn
+    }
+
+    private fun stopBluetoothSco(audioManager: AudioManager?) {
+        if (audioManager == null) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.clearCommunicationDevice()
+        } else {
+            legacyStopBluetoothSco(audioManager)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun legacyStopBluetoothSco(audioManager: AudioManager) {
+        audioManager.stopBluetoothSco()
+        audioManager.isBluetoothScoOn = false
+    }
+
     @SuppressLint("MissingPermission")
-    private fun createRecorder(config: AsrSessionConfig, micDeviceId: Int): AudioRecord {
+    private fun createRecorder(config: AsrSessionConfig, preferred: AudioDeviceInfo?): AudioRecord {
         val minimumBuffer = AudioRecord.getMinBufferSize(
             config.sampleRateHz,
             AudioFormat.CHANNEL_IN_MONO,
@@ -226,7 +285,7 @@ constructor(
         }
         // A device that has since been unplugged simply leaves the default
         // routing in place; AudioRecord reports failure through its return value.
-        preferredMicrophone(micDeviceId)?.let(recorder::setPreferredDevice)
+        preferred?.let(recorder::setPreferredDevice)
         recorder.startRecording()
         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             recorder.release()
@@ -503,6 +562,9 @@ constructor(
     private suspend fun releaseSession(active: Session) {
         runCatching { active.recorder.stop() }
         runCatching { active.recorder.release() }
+        if (active.scoActive) {
+            stopBluetoothSco(context.getSystemService(AudioManager::class.java))
+        }
         runCatching { active.recording?.close() }
         if (active.recording != null && !active.recordingCompleted) {
             active.config.recordingPath?.let { path -> runCatching { File(path).delete() } }
@@ -541,10 +603,13 @@ constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
+    private class Capture(val recorder: AudioRecord, val scoActive: Boolean)
+
     private class Session(
         val modelPath: String,
         val nawahContext: NawahModel,
         val recorder: AudioRecord,
+        val scoActive: Boolean,
         val config: AsrSessionConfig,
         val recording: WavPcm16Writer?
     ) {
@@ -580,6 +645,8 @@ constructor(
         /** Matches the continuous partial window so no decoded audio is skipped. */
         const val CONTINUOUS_SEGMENT_MILLIS = 10_000L
         const val STOP_TIMEOUT_MILLIS = 4_000L
+        const val SCO_TIMEOUT_MILLIS = 2_000L
+        const val SCO_POLL_MILLIS = 25L
         const val MAX_DECODE_THREADS = 4
         const val CAPTURE_THREAD_NAME = "nawah-capture"
         const val DECODE_THREAD_NAME = "nawah-decode"
