@@ -320,7 +320,7 @@
     <string name="azkar_voice_open_settings">Open settings</string>
 
     <string name="tasbih_title">Tasbih</string>
-    <string name="tasbih_hint">Tap the circle to count; the device vibrates on every tap.</string>
+    <string name="tasbih_hint">Tap the circle to count; the device vibrates and ticks on every tap.</string>
     <string name="tasbih_phrase_label">Dhikr</string>
     <string name="tasbih_tap_hint">Tap to make tasbih</string>
     <string name="tasbih_complete">Target reached — tap to start again.</string>
@@ -337,6 +337,8 @@
     <string name="tasbih_add_phrase_label">Dhikr text</string>
     <string name="tasbih_add_phrase_hint">Added to the picker and saved on this device.</string>
     <string name="tasbih_add_phrase_save">Add</string>
+    <string name="tasbih_add_phrase_exists">This dhikr already exists: %1$s. It will be shown in the picker.</string>
+    <string name="tasbih_add_phrase_similar">Similar to an existing dhikr: %1$s. If both are shown, voice counting may confuse them.</string>
     <string name="tasbih_count_description">Tasbih count %1$d</string>
     <string name="tasbih_voice_listening">Listening… say “%1$s”</string>
     <string name="tasbih_voice_detected">Dhikr recognized (%1$d%%)</string>

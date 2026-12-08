@@ -55,10 +55,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -67,7 +71,10 @@ import com.ratb.app.ui.common.RatbMicButton
 import com.ratb.app.ui.common.VoiceErrorRow
 import com.ratb.app.ui.common.VoiceLevelBar
 import com.ratb.app.ui.common.VoicePermissionRow
-import com.ratb.app.ui.common.rememberTapVibrator
+import com.ratb.app.ui.common.rememberCountFeedback
+import com.ratb.app.ui.theme.LocalRatbDarkTheme
+import com.ratb.app.ui.theme.MatchedGreen
+import com.ratb.app.ui.theme.MatchedGreenDark
 import com.ratb.app.ui.theme.ZekrFamily
 import com.ratb.core.model.AppSettings
 import com.ratb.core.model.Zekr
@@ -92,7 +99,7 @@ internal fun AzkarCategoryScaffold(
     pagerState: PagerState? = null,
     selectedSectionKey: String? = null
 ) {
-    val vibrator = rememberTapVibrator()
+    val feedback = rememberCountFeedback()
     val context = LocalContext.current
     val activity = LocalActivity.current
 
@@ -131,8 +138,8 @@ internal fun AzkarCategoryScaffold(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                AzkarVoiceEffect.PASSED -> vibrator.tap()
-                AzkarVoiceEffect.COMPLETED -> vibrator.complete()
+                AzkarVoiceEffect.PASSED -> feedback.tap()
+                AzkarVoiceEffect.COMPLETED -> feedback.complete()
             }
         }
     }
@@ -233,6 +240,9 @@ internal fun AzkarCategoryScaffold(
                         voiceTargetId = state.voice.target?.zekrId.takeIf {
                             selected && state.voice.enabled
                         },
+                        highlightedWordIndices = state.voice.target
+                            ?.highlightedWordIndices
+                            .orEmpty(),
                         countedZekrId = countedZekrId.takeIf { selected },
                         completedZekrId = completedZekrId.takeIf { selected },
                         voiceEnabled = selected && state.voice.enabled,
@@ -249,6 +259,7 @@ internal fun AzkarCategoryScaffold(
                     counts = state.counts,
                     bookTitles = state.bookTitles,
                     voiceTargetId = state.voice.target?.zekrId.takeIf { state.voice.enabled },
+                    highlightedWordIndices = state.voice.target?.highlightedWordIndices.orEmpty(),
                     countedZekrId = countedZekrId,
                     completedZekrId = completedZekrId,
                     voiceEnabled = state.voice.enabled,
@@ -275,6 +286,7 @@ private fun ZekrList(
     counts: Map<String, Int>,
     bookTitles: Map<String, String>,
     voiceTargetId: String?,
+    highlightedWordIndices: Set<Int>,
     countedZekrId: String?,
     completedZekrId: String?,
     voiceEnabled: Boolean,
@@ -335,6 +347,7 @@ private fun ZekrList(
                     fontSizeSp = zekrFontSizeSp,
                     count = counts[zekr.id] ?: 0,
                     isVoiceTarget = voiceEnabled && voiceTargetId == zekr.id,
+                    highlightedWordIndices = highlightedWordIndices,
                     bookTitle = bookTitles[zekr.bookId].orEmpty(),
                     onCount = { onCount(zekr.id) },
                     onCountCompleted = { advanceAfterCount(zekr.id) },
@@ -449,13 +462,14 @@ private fun ZekrCounterCard(
     fontSizeSp: Int,
     count: Int,
     isVoiceTarget: Boolean,
+    highlightedWordIndices: Set<Int>,
     bookTitle: String,
     onCount: () -> Unit,
     onCountCompleted: () -> Unit,
     onReset: () -> Unit,
     onOpen: () -> Unit
 ) {
-    val vibrator = rememberTapVibrator()
+    val feedback = rememberCountFeedback()
     val target = zekr.repeatCount.coerceAtLeast(1)
     val completed = count >= target
 
@@ -464,10 +478,10 @@ private fun ZekrCounterCard(
             if (completed) return@OutlinedCard
             onCount()
             if (count + 1 >= target) {
-                vibrator.complete()
+                feedback.complete()
                 onCountCompleted()
             } else {
-                vibrator.tap()
+                feedback.tap()
             }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -522,7 +536,11 @@ private fun ZekrCounterCard(
             }
 
             Text(
-                text = zekr.arabicText,
+                text = if (isVoiceTarget) {
+                    highlightedZekrText(zekr.arabicText, highlightedWordIndices)
+                } else {
+                    AnnotatedString(zekr.arabicText)
+                },
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontFamily = ZekrFamily,
                     fontSize = fontSizeSp.sp,
@@ -585,6 +603,32 @@ private fun ZekrCounterCard(
 }
 
 /**
+ * Builds the card text with a green span over every word recognized so far, so
+ * recitation progress follows the voice playback word by word without moving
+ * the card.
+ */
+@Composable
+private fun highlightedZekrText(text: String, highlightedWordIndices: Set<Int>): AnnotatedString {
+    if (highlightedWordIndices.isEmpty()) return AnnotatedString(text)
+    val style = SpanStyle(
+        color = if (LocalRatbDarkTheme.current) MatchedGreenDark else MatchedGreen
+    )
+    return buildAnnotatedString {
+        var cursor = 0
+        WORD_PATTERN.findAll(text).forEachIndexed { wordIndex, word ->
+            append(text.substring(cursor, word.range.first))
+            if (wordIndex in highlightedWordIndices) {
+                withStyle(style) { append(word.value) }
+            } else {
+                append(word.value)
+            }
+            cursor = word.range.last + 1
+        }
+        append(text.substring(cursor))
+    }
+}
+
+/**
  * Index of the first zekr after [fromId] that still needs repetitions. Used to
  * move the list forward automatically once a zekr reaches its target. Returns
  * -1 when [fromId] is unknown or every following zekr is already complete.
@@ -620,3 +664,4 @@ private fun voiceTextStyle(): TextStyle = TextStyle(
 
 private const val VOICE_PREVIEW_WORDS = 9
 private const val ZEKR_LINE_HEIGHT_MULTIPLIER = 1.7f
+private val WORD_PATTERN = Regex("\\S+")

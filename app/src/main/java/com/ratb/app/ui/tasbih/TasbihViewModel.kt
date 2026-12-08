@@ -66,6 +66,21 @@ data class TasbihUiState(
     /** Phrase indices shown in the picker, in the canonical order. */
     val visibleOrder: List<Int> get() = visiblePhrases.sorted()
 
+    /**
+     * The visible phrase that follows [index] in the picker, wrapping to the
+     * first one. Null when the picker has a single phrase, so completing the
+     * target leaves the selection where it is.
+     */
+    fun nextPhraseAfter(index: Int): Int? {
+        val order = visibleOrder
+        val position = order.indexOf(index)
+        return if (order.size <= 1 || position < 0) {
+            null
+        } else {
+            order[(position + 1) % order.size]
+        }
+    }
+
     companion object {
         const val DEFAULT_TARGET = 33
         val TARGETS: List<Int?> = listOf(33, 99, 100, 1000, null)
@@ -118,14 +133,27 @@ constructor(
     private var voiceEnabled: Boolean = false
 
     /**
-     * Repetitions already counted for the current utterance. Partial decodes can
-     * expose the same phrase more than once while the transcript grows, so this
-     * cursor lets each newly completed repetition count exactly once.
+     * Repetitions already counted per phrase for the current utterance. Partial
+     * decodes revisit the same repetitions while the transcript grows, so this
+     * cursor lets each newly completed repetition count exactly once even when
+     * the speaker switches dhikr during the utterance.
      */
-    private var voiceCounted = 0
+    private val voiceCounted = mutableMapOf<Int, Int>()
 
-    /** Phrase [voiceCounted] belongs to; changing the dhikr restarts the cursor. */
-    private var voiceCountedPhrase: Int? = null
+    /**
+     * Phrases that already reached their target in this utterance. Extra
+     * repetitions decoded after the completion are ignored instead of wrapping
+     * the counter or advancing the picker a second time.
+     */
+    private val voiceCompleted = mutableSetOf<Int>()
+
+    /**
+     * Canonical phrase counted at the end of the last final that a longer dhikr
+     * can still absorb ("سبحان الله" → "سبحان الله وبحمده"). If the next
+     * utterance continues that longer phrase, its short count is rolled back so
+     * the repetition is counted once, as the longer dhikr.
+     */
+    private var pendingPrefix: Int? = null
 
     /**
      * True when the running engine keeps one session (and one loaded model)
@@ -137,17 +165,42 @@ constructor(
      * One session for the whole counting run: silence flushes the utterance but
      * the recognizer and model stay loaded, so the model is loaded once for all
      * dhikr instead of after every few repetitions.
+     *
+     * The endpoint is shorter than [AsrSessionConfig.Default] because tasbih
+     * recitation pauses only after the final repetition: a trailing prefix dhikr
+     * ("سبحان الله") is confirmed when silence flushes the utterance, so the
+     * default 1.5 s tail would delay the last count. Recite mode keeps the
+     * longer default for its full-verse pauses.
      */
-    private val sessionConfig = AsrSessionConfig.Default.copy(continuous = true)
+    private val sessionConfig = AsrSessionConfig.Default.copy(
+        continuous = true,
+        silenceTimeoutMillis = TASBIH_SILENCE_TIMEOUT_MILLIS
+    )
 
     /** Counts one tap and returns true when this tap completed the current target. */
-    fun tap(): Boolean {
+    fun tap(): Boolean = increment(_uiState.value.phraseIndex, advanceOnTarget = true)
+
+    /**
+     * Counts one repetition of [phraseIndex] and reports a completed target.
+     * With [advanceOnTarget], crossing the target also selects the next visible
+     * dhikr, so a voice run keeps moving through the adhkar without a tap. A
+     * phrase that is already at its target keeps the old wrap-to-one behaviour.
+     */
+    private fun increment(phraseIndex: Int, advanceOnTarget: Boolean = false): Boolean {
         val current = _uiState.value
         val target = current.target
-        val next = if (target != null && current.count >= target) 1 else current.count + 1
+        val count = current.counts[phraseIndex] ?: 0
+        val next = if (target != null && count >= target) 1 else count + 1
         val completed = target != null && next >= target
+        val crossed = target != null && count < target && next >= target
+        val nextPhrase = if (crossed && advanceOnTarget) {
+            current.nextPhraseAfter(phraseIndex)
+        } else {
+            null
+        }
         _uiState.value = current.copy(
-            counts = current.counts + (current.phraseIndex to next),
+            counts = current.counts + (phraseIndex to next),
+            phraseIndex = nextPhrase ?: current.phraseIndex,
             voice = current.voice.copy(outcome = null)
         )
         save()
@@ -157,6 +210,7 @@ constructor(
     /** Resets the selected phrase only; the other counters keep their values. */
     fun reset() {
         val current = _uiState.value
+        pendingPrefix = null
         _uiState.value = current.copy(
             counts = current.counts - current.phraseIndex,
             voice = current.voice.copy(outcome = null)
@@ -172,7 +226,6 @@ constructor(
 
     fun selectPhrase(index: Int) {
         val current = _uiState.value
-        if (current.phraseIndex != index) resetVoiceCount()
         _uiState.value = current.copy(
             phraseIndex = index,
             voice = current.voice.copy(outcome = null)
@@ -187,7 +240,7 @@ constructor(
     fun addCustomPhrase(text: String) {
         val phrase = text.trim()
         if (phrase.isEmpty()) return
-        val existing = allPhrases.indexOfFirst { it.trim() == phrase }
+        val existing = allPhrases.indexOfFirst { TasbihPhraseSimilarity.isIdentical(it, phrase) }
         val index = if (existing >= 0) {
             existing
         } else {
@@ -235,6 +288,7 @@ constructor(
     fun startVoice() {
         if (voiceEnabled) return
         voiceEnabled = true
+        pendingPrefix = null
         resetVoiceCount()
         restartJob?.cancel()
         updateVoice {
@@ -252,6 +306,7 @@ constructor(
     fun stopVoice() {
         val wasEnabled = voiceEnabled
         voiceEnabled = false
+        pendingPrefix = null
         resetVoiceCount()
         restartJob?.cancel()
         updateVoice {
@@ -358,10 +413,12 @@ constructor(
     private fun handleVoicePartial(text: String) {
         if (!voiceEnabled || text.isBlank()) return
         // A live partial can end on the opening words of a longer dhikr
-        // ("سبحان الله" on the way to "سبحان الله وبحمده"), so the trailing
-        // repetition is only counted once a final decode confirms the phrase.
-        val match = matchVoice(text, holdIncompletePrefix = true) ?: return
-        if (match.passed) countVoiceMatch(match)
+        // ("سبحان الله" on the way to "سبحان الله وبحمده"), so a repetition that
+        // still ends the transcript is left out until a later word confirms it.
+        // Every phrase in the partial is applied, so starting a new dhikr is
+        // counted and selected without waiting for the silence endpoint.
+        val matches = matchVoiceAll(text, holdIncompletePrefix = true)
+        if (matches.isNotEmpty()) countVoiceMatches(matches)
     }
 
     /**
@@ -381,20 +438,22 @@ constructor(
             )
         }
         if (text.isBlank()) {
+            pendingPrefix = null
             resetVoiceCount()
             if (!continuousSession) scheduleRestart()
             return
         }
-        val match = matchVoice(text)
-        if (match != null) {
-            if (match.passed) {
-                // The final decode can contain repetitions that the last partial
-                // window did not reach yet. Count only the unseen remainder.
-                countVoiceMatch(match)
-                if (_uiState.value.phraseIndex != match.phraseIndex) {
-                    selectPhrase(match.phraseIndex)
-                }
-            } else {
+        // A pause can split "سبحان الله وبحمده" into two finals. Stitch the
+        // continuation back before matching, and roll back the short count.
+        val matches = continuationMatches(text) ?: matchVoiceAll(text)
+        val trailing = matches.firstOrNull { it.endsTranscript && it.canExtend }
+        val trailingBefore = trailing?.let { _uiState.value.counts[it.phraseIndex] ?: 0 }
+        if (matches.isNotEmpty()) {
+            // The final decode can contain repetitions that the last partial
+            // window did not reach yet. Count only the unseen remainder.
+            countVoiceMatches(matches)
+        } else {
+            matchVoice(text)?.let { match ->
                 updateVoice {
                     it.copy(
                         outcome = TasbihVoiceOutcome(
@@ -407,56 +466,174 @@ constructor(
                 }
             }
         }
+        pendingPrefix = trailing
+            ?.takeIf { (_uiState.value.counts[it.phraseIndex] ?: 0) > (trailingBefore ?: 0) }
+            ?.phraseIndex
         resetVoiceCount()
         if (!continuousSession) scheduleRestart()
     }
 
     /**
-     * Counts the repetitions in [match] that the cursor has not counted yet.
-     * Sliding partial decodes revisit the same repetitions, so only the growth
-     * of the repetition count is applied. The cursor follows the dhikr that is
-     * being recited: switching phrase starts counting that phrase from zero.
+     * If the previous final ended on a dhikr that can grow, and this utterance
+     * continues that longer dhikr, restores the opening words and returns the
+     * matches for the whole phrase. The short repetition counted by the previous
+     * final is removed, so it is not counted twice.
      */
-    private fun countVoiceMatch(match: TasbihPhraseMatch) {
-        if (voiceCountedPhrase != match.phraseIndex) {
-            voiceCounted = 0
-            voiceCountedPhrase = match.phraseIndex
+    private fun continuationMatches(text: String): List<TasbihPhraseMatch>? {
+        val previous = pendingPrefix
+        pendingPrefix = null
+        return previous?.let { phrase ->
+            val matcherIndex = visibleOrder.indexOf(phrase)
+            val extenderIndex = if (matcherIndex < 0) {
+                null
+            } else {
+                voiceMatcher.continuationOf(matcherIndex, text)
+            }
+            extenderIndex?.let { index ->
+                val extender = visibleOrder.getOrNull(index)
+                if (extender == null) {
+                    null
+                } else {
+                    val combined = allPhrases[phrase] + " " + voiceMatcher.joinConjunctions(text)
+                    matchVoiceAll(combined)
+                        .takeIf { matches -> matches.any { it.phraseIndex == extender } }
+                        ?.also { decrement(phrase) }
+                }
+            }
         }
-        val newCount = match.count - voiceCounted
-        if (newCount <= 0) return
-        applyVoiceMatch(match, newCount)
-        voiceCounted = match.count
-        voiceCountedPhrase = match.phraseIndex
     }
 
-    private fun resetVoiceCount() {
-        voiceCounted = 0
-        voiceCountedPhrase = null
+    /** Removes one repetition that turned out to be the opening of a longer dhikr. */
+    private fun decrement(phraseIndex: Int) {
+        val current = _uiState.value
+        val count = current.counts[phraseIndex] ?: return
+        if (count <= 0) return
+        _uiState.value = current.copy(counts = current.counts + (phraseIndex to count - 1))
+        save()
     }
 
-    private fun applyVoiceMatch(match: TasbihPhraseMatch, newCount: Int) {
-        if (_uiState.value.phraseIndex != match.phraseIndex) {
-            selectPhrase(match.phraseIndex)
+    /**
+     * Counts the repetitions found in [matches] that the cursor has not counted
+     * yet and follows the most recently spoken dhikr. Sliding partial decodes
+     * revisit the same repetitions, so only the growth of each phrase's count is
+     * applied; switching dhikr therefore never recounts the previous phrase.
+     *
+     * Once the primary (newest) phrase reaches its target, the picker advances
+     * to the next visible dhikr and the remaining repetitions in the same decode
+     * are dropped, so a long decode cannot wrap the counter or skip a dhikr.
+     */
+    private fun countVoiceMatches(matches: List<TasbihPhraseMatch>) {
+        val pending = matches.mapNotNull { match ->
+            val newCount = match.count - (voiceCounted[match.phraseIndex] ?: 0)
+            if (newCount <= 0) null else match to newCount
         }
+        val primary = pending.firstOrNull()?.first
+        var primaryNewCount = 0
         var reachedTarget = false
-        repeat(newCount) {
-            val completed = tap()
-            reachedTarget = reachedTarget || completed
-            mutableEffects.tryEmit(
-                if (completed) TasbihVoiceEffect.COMPLETED else TasbihVoiceEffect.COUNTED
-            )
+        var advanced = false
+        pending.forEach { (match, newCount) ->
+            val allowAdvance = match.phraseIndex == primary?.phraseIndex
+            val applied = applyMatch(match, newCount, allowAdvance) ?: return@forEach
+            reachedTarget = reachedTarget || applied.completed
+            if (allowAdvance) {
+                primaryNewCount = applied.count
+                advanced = applied.advanced
+            }
+        }
+        val newest = primary ?: matches.first()
+        if (shouldFollowVoice(primary, advanced) &&
+            _uiState.value.phraseIndex != newest.phraseIndex
+        ) {
+            selectPhrase(newest.phraseIndex)
         }
         updateVoice {
             it.copy(
                 outcome = TasbihVoiceOutcome(
-                    phraseIndex = match.phraseIndex,
-                    score = match.score,
+                    phraseIndex = newest.phraseIndex,
+                    score = newest.score,
                     completed = reachedTarget,
-                    count = newCount
+                    count = primaryNewCount
                 )
             )
         }
     }
+
+    /**
+     * Applies one decoded phrase. Returns null when its repetitions are ignored:
+     * already completed in this utterance, or already at the target from a tap.
+     */
+    private fun applyMatch(
+        match: TasbihPhraseMatch,
+        newCount: Int,
+        allowAdvance: Boolean
+    ): RepetitionBatch? {
+        val index = match.phraseIndex
+        // Consume the whole decoded count even when the repetition is dropped,
+        // so the same extras are not revisited by the next partial.
+        voiceCounted[index] = match.count
+        val ignored = when {
+            index in voiceCompleted -> true
+            isAtTarget(index) -> {
+                voiceCompleted += index
+                true
+            }
+            else -> false
+        }
+        return if (ignored) null else applyRepetitions(index, newCount, allowAdvance)
+    }
+
+    /** Counts up to [newCount] repetitions, stopping at the target. */
+    private fun applyRepetitions(
+        phraseIndex: Int,
+        newCount: Int,
+        allowAdvance: Boolean
+    ): RepetitionBatch {
+        var applied = 0
+        while (applied < newCount) {
+            val before = _uiState.value.phraseIndex
+            val completed = increment(phraseIndex, advanceOnTarget = allowAdvance)
+            applied += 1
+            if (completed) {
+                voiceCompleted += phraseIndex
+                mutableEffects.tryEmit(TasbihVoiceEffect.COMPLETED)
+                val advanced = _uiState.value.phraseIndex != before
+                return RepetitionBatch(applied, completed = true, advanced = advanced)
+            }
+            mutableEffects.tryEmit(TasbihVoiceEffect.COUNTED)
+        }
+        return RepetitionBatch(applied, completed = false, advanced = false)
+    }
+
+    private fun isAtTarget(phraseIndex: Int): Boolean {
+        val target = _uiState.value.target ?: return false
+        return (_uiState.value.counts[phraseIndex] ?: 0) >= target
+    }
+
+    private fun shouldFollowVoice(primary: TasbihPhraseMatch?, advanced: Boolean): Boolean =
+        primary != null && !advanced && primary.phraseIndex !in voiceCompleted
+
+    private data class RepetitionBatch(
+        val count: Int,
+        val completed: Boolean,
+        val advanced: Boolean
+    )
+
+    private fun resetVoiceCount() {
+        voiceCounted.clear()
+        voiceCompleted.clear()
+    }
+
+    /** Maps the matcher's positions back to canonical phrase indices, newest first. */
+    private fun matchVoiceAll(
+        text: String,
+        holdIncompletePrefix: Boolean = false
+    ): List<TasbihPhraseMatch> = voiceMatcher
+        .matchAll(text, holdIncompletePrefix)
+        .mapNotNull { match ->
+            visibleOrder.getOrNull(match.phraseIndex)?.let { canonical ->
+                match.copy(phraseIndex = canonical)
+            }
+        }
 
     /** Maps the matcher's position back to the canonical phrase index. */
     private fun matchVoice(
@@ -503,6 +680,7 @@ constructor(
 
     private fun failVoice(error: AsrError) {
         voiceEnabled = false
+        pendingPrefix = null
         resetVoiceCount()
         updateVoice {
             it.copy(
@@ -593,5 +771,12 @@ constructor(
         const val EFFECT_BUFFER = 8
         const val RESTART_DELAY_MILLIS = 600L
         const val CANCEL_TIMEOUT_MILLIS = 2_000L
+
+        /**
+         * Silence that ends one counted utterance. Short enough to confirm the
+         * last repetition quickly, long enough that a normal pause between the
+         * words of one dhikr does not split it into two unmatched halves.
+         */
+        const val TASBIH_SILENCE_TIMEOUT_MILLIS = 1_000L
     }
 }

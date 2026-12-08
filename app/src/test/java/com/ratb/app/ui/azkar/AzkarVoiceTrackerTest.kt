@@ -216,7 +216,159 @@ class AzkarVoiceTrackerTest {
     }
 
     @Test
-    fun `a partial decode only matches the current target`() {
+    fun `partial decode exposes the highlighted words`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr("z1", "سبحان الله وبحمده سبحان الله العظيم", repeatCount = 2)
+            )
+        )
+
+        assertNull(tracker.submitPartial("سبحان الله"))
+
+        assertEquals(setOf(0, 1), checkNotNull(tracker.target()).highlightedWordIndices)
+    }
+
+    @Test
+    fun `a partial recitation that stops before the last word does not count`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "سبحان الله وبحمده", repeatCount = 1))
+        )
+
+        assertNull(tracker.submitPartial("سبحان الله"))
+
+        assertEquals(0, tracker.counts().getValue("z1"))
+        assertEquals("z1", tracker.target()?.zekrId)
+        assertEquals(setOf(0, 1), checkNotNull(tracker.target()).highlightedWordIndices)
+    }
+
+    @Test
+    fun `a partial recitation past the pass threshold waits for the last word`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "الله لا إله إلا هو الحي القيوم", repeatCount = 1))
+        )
+
+        assertNull(tracker.submitPartial("الله لا إله إلا هو"))
+
+        assertEquals(0, tracker.counts().getValue("z1"))
+        assertEquals("z1", tracker.target()?.zekrId)
+        assertEquals(
+            setOf(0, 1, 2, 3, 4),
+            checkNotNull(tracker.target()).highlightedWordIndices
+        )
+    }
+
+    @Test
+    fun `recognized words are highlighted at their own positions`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "قل هو الله أحد", repeatCount = 2))
+        )
+
+        assertNull(tracker.submitPartial("هو الله"))
+
+        assertEquals(setOf(1, 2), checkNotNull(tracker.target()).highlightedWordIndices)
+    }
+
+    @Test
+    fun `a sliding partial window keeps highlighting past the opening words`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr(
+                    "z1",
+                    "الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين إياك نعبد",
+                    repeatCount = 2
+                )
+            )
+        )
+
+        assertNull(tracker.submitPartial("الحمد لله رب العالمين الرحمن الرحيم"))
+        assertNull(tracker.submitPartial("الرحمن الرحيم مالك يوم الدين إياك"))
+
+        assertEquals(
+            (0..9).toSet(),
+            checkNotNull(tracker.target()).highlightedWordIndices
+        )
+    }
+
+    @Test
+    fun `a sliding partial window counts once the whole zekr is highlighted`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr(
+                    "z1",
+                    "الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين إياك نعبد",
+                    repeatCount = 2
+                )
+            )
+        )
+
+        assertNull(tracker.submitPartial("الحمد لله رب العالمين الرحمن الرحيم"))
+        assertNull(tracker.submitPartial("الرحمن الرحيم مالك يوم الدين إياك"))
+        val live = checkNotNull(tracker.submitPartial("مالك يوم الدين إياك نعبد"))
+
+        assertTrue(live.passed)
+        assertTrue(live.completedRepetition)
+        assertEquals(1, tracker.counts().getValue("z1"))
+    }
+
+    @Test
+    fun `highlight keeps earlier words when a partial decode is revised`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "سبحان الله وبحمده", repeatCount = 2))
+        )
+
+        assertNull(tracker.submitPartial("سبحان الله"))
+        assertNull(tracker.submitPartial("سبحان"))
+
+        assertEquals(setOf(0, 1), checkNotNull(tracker.target()).highlightedWordIndices)
+    }
+
+    @Test
+    fun `a live core recitation waits for the final when the text ends with an instruction`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "سبحان الله وبحمده (ثلاثا)", repeatCount = 1))
+        )
+
+        assertNull(tracker.submitPartial("سبحان الله وبحمده"))
+        assertEquals(0, tracker.counts().getValue("z1"))
+
+        val done = checkNotNull(tracker.submit("سبحان الله وبحمده"))
+
+        assertTrue(done.passed)
+        assertTrue(done.completedZekr)
+        assertEquals(1, tracker.counts().getValue("z1"))
+    }
+
+    @Test
+    fun `a dropped middle word still counts once the last word is recited`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "سبحان الله وبحمده", repeatCount = 1))
+        )
+
+        val submission = checkNotNull(tracker.submit("سبحان وبحمده"))
+
+        assertTrue(submission.passed)
+        assertTrue(submission.completedZekr)
+        assertEquals(1, tracker.counts().getValue("z1"))
+    }
+
+    @Test
+    fun `a counted repetition clears the word highlight`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(zekr("z1", "سبحان الله وبحمده", repeatCount = 2))
+        )
+
+        val live = checkNotNull(tracker.submitPartial("سبحان الله وبحمده"))
+
+        assertTrue(live.completedRepetition)
+        assertEquals("z1", tracker.target()?.zekrId)
+        assertEquals(
+            emptySet<Int>(),
+            checkNotNull(tracker.target()).highlightedWordIndices
+        )
+    }
+
+    @Test
+    fun `a final incomplete recitation highlights the detected zekr`() {
         val tracker = AzkarVoiceTracker(
             listOf(
                 zekr("z1", "سبحان الله وبحمده", order = 0),
@@ -224,10 +376,80 @@ class AzkarVoiceTrackerTest {
             )
         )
 
-        assertNull(tracker.submitPartial("الحمد لله رب العالمين"))
+        val submission = checkNotNull(tracker.submit("الحمد لله"))
 
-        assertEquals(0, tracker.counts().getValue("z2"))
-        assertEquals("z1", tracker.target()?.zekrId)
+        assertFalse(submission.passed)
+        assertEquals("z2", tracker.target()?.zekrId)
+        assertEquals(
+            setOf(0, 1),
+            checkNotNull(tracker.target()).highlightedWordIndices
+        )
+    }
+
+    @Test
+    fun `a live decode moves to a zekr from the middle of the list`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr("z1", "سبحان الله وبحمده", order = 0),
+                zekr("z2", "الحمد لله رب العالمين", order = 1),
+                zekr(
+                    "z3",
+                    "أمسينا وأمسى الملك لله والحمد لله لا إله إلا الله وحده لا شريك له",
+                    order = 2
+                )
+            )
+        )
+
+        assertNull(tracker.submitPartial("أمسينا وأمسى الملك لله والحمد لله"))
+
+        assertEquals("z3", tracker.target()?.zekrId)
+        assertEquals(
+            (0..5).toSet(),
+            checkNotNull(tracker.target()).highlightedWordIndices
+        )
+        assertEquals(0, tracker.counts().getValue("z3"))
+        assertEquals(0, tracker.counts().getValue("z1"))
+    }
+
+    @Test
+    fun `a middle zekr counts from the live decode without touching the first zekr`() {
+        val text = "أمسينا وأمسى الملك لله والحمد لله لا إله إلا الله وحده لا شريك له"
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr("z1", "سبحان الله وبحمده", order = 0),
+                zekr("z2", "الحمد لله رب العالمين", order = 1),
+                zekr("z3", text, order = 2)
+            )
+        )
+
+        assertNull(tracker.submitPartial("أمسينا وأمسى الملك لله"))
+        val live = checkNotNull(tracker.submitPartial(text))
+
+        assertTrue(live.passed)
+        assertTrue(live.completedZekr)
+        assertEquals("z3", live.zekrId)
+        assertEquals(1, tracker.counts().getValue("z3"))
+        assertEquals(0, tracker.counts().getValue("z1"))
+    }
+
+    @Test
+    fun `a noisy live decode keeps the zekr already being recited`() {
+        val tracker = AzkarVoiceTracker(
+            listOf(
+                zekr("z1", "سبحان الله وبحمده", order = 0),
+                zekr(
+                    "z2",
+                    "أمسينا وأمسى الملك لله والحمد لله لا إله إلا الله وحده لا شريك له",
+                    order = 1
+                )
+            )
+        )
+
+        assertNull(tracker.submitPartial("أمسينا وأمسى الملك لله"))
+        assertEquals("z2", tracker.target()?.zekrId)
+
+        assertNull(tracker.submitPartial("أمسينا وأمسى"))
+        assertEquals("z2", tracker.target()?.zekrId)
     }
 
     @Test

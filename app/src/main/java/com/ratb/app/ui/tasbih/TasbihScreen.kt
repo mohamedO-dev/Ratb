@@ -83,16 +83,18 @@ import com.ratb.app.ui.common.LocalMicActionState
 import com.ratb.app.ui.common.VoiceErrorRow
 import com.ratb.app.ui.common.VoiceLevelBar
 import com.ratb.app.ui.common.VoicePermissionRow
-import com.ratb.app.ui.common.rememberTapVibrator
+import com.ratb.app.ui.common.rememberCountFeedback
 import java.text.NumberFormat
 import kotlin.math.abs
 
 @Composable
 fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val vibrator = rememberTapVibrator()
+    val feedback = rememberCountFeedback()
     val builtInPhrases = stringArrayResource(R.array.tasbih_phrases)
     val phrases = builtInPhrases.toList() + state.customPhrases
+    val canonicalPhrases =
+        stringArrayResource(R.array.tasbih_phrases_arabic).toList() + state.customPhrases
     val phrase = phrases.getOrElse(state.phraseIndex) { phrases.first() }
     val visibleOrder = state.visibleOrder
     val countLabel = stringResource(R.string.tasbih_count_description, state.count)
@@ -133,8 +135,8 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                TasbihVoiceEffect.COUNTED -> vibrator.tap()
-                TasbihVoiceEffect.COMPLETED -> vibrator.complete()
+                TasbihVoiceEffect.COUNTED -> feedback.tap()
+                TasbihVoiceEffect.COMPLETED -> feedback.complete()
             }
         }
     }
@@ -217,6 +219,8 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
 
         if (showAddPhrase) {
             AddPhraseDialog(
+                existingPhrases = canonicalPhrases,
+                displayPhrases = phrases,
                 onAdd = { text ->
                     viewModel.addCustomPhrase(text)
                     showAddPhrase = false
@@ -233,7 +237,7 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
             countLabel = countLabel,
             onTap = {
                 val completed = viewModel.tap()
-                if (completed) vibrator.complete() else vibrator.tap()
+                if (completed) feedback.complete() else feedback.tap()
             },
             onReset = viewModel::reset
         )
@@ -334,9 +338,24 @@ private fun AddPhraseButton(onClick: () -> Unit) {
 
 /** Asks for the text of a new dhikr; blank input cannot be added. */
 @Composable
-private fun AddPhraseDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+private fun AddPhraseDialog(
+    existingPhrases: List<String>,
+    displayPhrases: List<String>,
+    onAdd: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     var text by remember { mutableStateOf("") }
     val canAdd = text.isNotBlank()
+    val similar = if (canAdd) {
+        TasbihPhraseSimilarity.find(text, existingPhrases)
+    } else {
+        emptyList()
+    }
+    val identical = similar.filter { it.relation == TasbihPhraseRelation.IDENTICAL }
+    val related = similar.filter { it.relation != TasbihPhraseRelation.IDENTICAL }
+    val label: (SimilarPhrase) -> String = { item ->
+        displayPhrases.getOrElse(item.index) { item.text }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tasbih_add_phrase_title)) },
@@ -356,6 +375,27 @@ private fun AddPhraseDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (identical.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.tasbih_add_phrase_exists,
+                            identical.joinToString(", ", transform = label)
+                        ),
+                        modifier = Modifier.testTag("tasbih_add_phrase_warning"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (related.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.tasbih_add_phrase_similar,
+                            related.joinToString(", ", transform = label)
+                        ),
+                        modifier = Modifier.testTag("tasbih_add_phrase_warning"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         },
         confirmButton = {
@@ -522,12 +562,12 @@ private fun Counter(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(300.dp)
+            .height(312.dp)
     ) {
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(280.dp),
+                .size(292.dp),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -552,7 +592,7 @@ private fun Counter(
             Surface(
                 onClick = onTap,
                 modifier = Modifier
-                    .size(248.dp)
+                    .size(260.dp)
                     .semantics { contentDescription = countLabel },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.tertiaryContainer,

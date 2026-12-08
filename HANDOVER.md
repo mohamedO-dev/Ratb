@@ -14,13 +14,12 @@
 
 **Date:** 2026-11-25 (Whisper removal 2026-11-27)
 **Branch:** `main`
-**Last committed milestone:** M9 (`9038fbd`, tests for statistics, backup/restore,
-and onboarding). The Nawah-ASR ONNX engine plus the navigation/recite/Azkar/
-Tasbih changes below are in the working tree and are **not committed yet**.
+**Last committed milestone:** v0.5.0. The Nawah-ASR ONNX engine plus the
+navigation/recite/Azkar/Tasbih changes described below are released.
 
 ## Latest changes (2026-11-25)
 
-- **Bundled book.** The full Hisn al-Muslim text (132 chapters, 321 azkar) is in
+- **Bundled book.** The full Hisn al-Muslim text (132 chapters, 322 azkar) is in
   `data/src/main/assets/content/`, generated from the MIT `asellam/HisnElMuslim`
   dataset by `tools/build_hisn_bundle.py`, and seeded at startup as a read-only
   book. `rn0x/Adhkar-json` was considered but has no license. Provenance and
@@ -30,12 +29,15 @@ Tasbih changes below are in the working tree and are **not committed yet**.
   with thematic headings for morning/evening, sleep/waking, prayer, food, travel,
   illness, protection, daily life, and nature. A category opens
   `AzkarCategoryScreen`, which shows each zekr in full with its repeat count and
-  hadith reference; tapping a card counts repetitions with a short vibration and
-  a completion vibration.
+  hadith reference; tapping a card counts repetitions and confirms each one with
+  a short vibration plus a tick sound; the target completion gets a double
+  vibration and double tick (`ui/common/CountFeedback.kt`).
 - **Azkar voice mode.** `AzkarCategoryScreen` has a fixed bottom-center mic
-  toggle. It listens continuously and verifies the first zekr with remaining
-  repetitions, accumulating recognised words across pauses; a pass counts the
-  repetition (haptics) and advances. Like the tasbih counter, a repetition is
+  toggle. It listens continuously, scoring every zekr that still needs
+  repetitions on each live decode, so reciting a zekr from the middle of the
+  list moves the target card (and the word highlight) to it. Recognised words
+  accumulate across pauses; a pass counts the repetition (vibration and tick)
+  and advances. Like the tasbih counter, a repetition is
   counted from the live partial decode, one per utterance, so the card can
   complete before the silence endpoint; the final transcript is used only when
   no partial counted it. Counters live in the ViewModel and
@@ -46,7 +48,7 @@ Tasbih changes below are in the working tree and are **not committed yet**.
   shared preferences, and vibration per tap (`VIBRATE` permission added). It
   also has the shared fixed bottom-center mic: every final transcript is matched
   against the Arabic dhikr list, the best phrase is selected automatically, and a
-  passing match counts one repetition with the same haptics as a tap.
+  passing match counts one repetition with the same vibration and tick as a tap.
 - **Stats UI removed** (`ui/stats`, destination, strings, nav-test tag); daily
   stats and review data still feed backup and the database.
 

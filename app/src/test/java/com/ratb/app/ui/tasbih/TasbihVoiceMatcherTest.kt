@@ -232,6 +232,124 @@ class TasbihVoiceMatcherTest {
     }
 
     @Test
+    fun `matchAll reports every recited phrase newest first`() {
+        val matches = TasbihVoiceMatcher(phrases)
+            .matchAll("سبحان الله سبحان الله الحمد لله")
+
+        assertEquals(listOf(1, 0), matches.map { it.phraseIndex })
+        assertEquals(1, matches[0].count)
+        assertEquals(2, matches[1].count)
+    }
+
+    @Test
+    fun `matchAll keeps a repetition that no longer ends the transcript`() {
+        val matches = TasbihVoiceMatcher(phrases)
+            .matchAll("سبحان الله الحمد لله", holdIncompletePrefix = true)
+
+        assertEquals(listOf(1, 0), matches.map { it.phraseIndex })
+        assertEquals(1, matches[1].count)
+    }
+
+    @Test
+    fun `matchAll omits a held trailing prefix`() {
+        val matches = TasbihVoiceMatcher(phrases)
+            .matchAll("سبحان الله", holdIncompletePrefix = true)
+
+        assertTrue(matches.isEmpty())
+    }
+
+    @Test
+    fun `matchAll counts earlier repetitions of a held prefix`() {
+        val matches = TasbihVoiceMatcher(phrases)
+            .matchAll("سبحان الله سبحان الله", holdIncompletePrefix = true)
+
+        assertEquals(1, matches.size)
+        assertEquals(0, matches[0].phraseIndex)
+        assertEquals(1, matches[0].count)
+    }
+
+    @Test
+    fun `matchAll reports the long phrase without counting its short prefix`() {
+        val matches = TasbihVoiceMatcher(phrases).matchAll("سبحان الله وبحمده")
+
+        assertEquals(1, matches.size)
+        assertEquals(5, matches[0].phraseIndex)
+        assertEquals(1, matches[0].count)
+    }
+
+    @Test
+    fun `matchAll reports both sides of a dhikr change in one utterance`() {
+        val matches = TasbihVoiceMatcher(phrases)
+            .matchAll("لا إله إلا الله سبحان الله وبحمده")
+
+        assertEquals(listOf(5, 3), matches.map { it.phraseIndex })
+        assertEquals(1, matches[0].count)
+        assertEquals(1, matches[1].count)
+    }
+
+    @Test
+    fun `matchAll does not count a short dhikr nested inside a longer one`() {
+        val nested = "لا حول ولا قوة إلا بالله الحمد لله"
+        val matches = TasbihVoiceMatcher(listOf("الحمد لله", nested)).matchAll(nested)
+
+        assertEquals(1, matches.size)
+        assertEquals(1, matches[0].phraseIndex)
+        assertEquals(1, matches[0].count)
+    }
+
+    @Test
+    fun `a continuation points at the longer phrase that extends the prefix`() {
+        val matcher = TasbihVoiceMatcher(phrases)
+
+        assertEquals(5, matcher.continuationOf(0, "وبحمده"))
+        assertEquals(5, matcher.continuationOf(0, "و بحمده"))
+        assertEquals(6, matcher.continuationOf(3, "وحده لا شريك له له الملك وله الحمد"))
+    }
+
+    @Test
+    fun `a full phrase or unrelated speech is not a continuation`() {
+        val matcher = TasbihVoiceMatcher(phrases)
+
+        assertNull(matcher.continuationOf(0, "سبحان الله وبحمده"))
+        assertNull(matcher.continuationOf(0, "سبحان الله"))
+        assertNull(matcher.continuationOf(0, "الحمد لله"))
+    }
+
+    @Test
+    fun `continuation detection works for any prefix pair`() {
+        val custom = listOf("يا الله", "يا الله يا رحيم")
+
+        assertEquals(1, TasbihVoiceMatcher(custom).continuationOf(0, "يا رحيم"))
+    }
+
+    @Test
+    fun `a split conjunction in the suffix still continues`() {
+        val custom = listOf("يا الله", "يا الله و رحيم")
+        val matcher = TasbihVoiceMatcher(custom)
+
+        assertEquals(1, matcher.continuationOf(0, "ورحيم"))
+        assertEquals(1, matcher.continuationOf(0, "و رحيم"))
+    }
+
+    @Test
+    fun `matchAll marks a trailing phrase that can still grow`() {
+        val match = TasbihVoiceMatcher(phrases).matchAll("سبحان الله").single()
+
+        assertTrue(match.endsTranscript)
+        assertTrue(match.canExtend)
+    }
+
+    @Test
+    fun `a split conjunction is re-joined for matching`() {
+        val matcher = TasbihVoiceMatcher(phrases)
+
+        assertEquals("وبحمده", matcher.joinConjunctions("و بحمده"))
+
+        val matches = matcher.matchAll("سبحان الله " + matcher.joinConjunctions("و بحمده"))
+        assertEquals(listOf(5), matches.map { it.phraseIndex })
+    }
+
+    @Test
     fun `tashkeel and hamza variants are ignored`() {
         val matcher = TasbihVoiceMatcher(phrases)
 

@@ -321,7 +321,7 @@
     <string name="azkar_voice_open_settings">فتح الإعدادات</string>
 
     <string name="tasbih_title">تسبيح</string>
-    <string name="tasbih_hint">اضغط الدائرة للعد؛ يهتز الجهاز مع كل ضغطة</string>
+    <string name="tasbih_hint">اضغط الدائرة للعد؛ يهتز الجهاز ويُصدر نقرة مع كل ضغطة</string>
     <string name="tasbih_phrase_label">الذكر</string>
     <string name="tasbih_tap_hint">اضغط للتسبيح</string>
     <string name="tasbih_complete">تم الهدف — اضغط للبدء من جديد.</string>
@@ -338,6 +338,8 @@
     <string name="tasbih_add_phrase_label">نص الذكر</string>
     <string name="tasbih_add_phrase_hint">يُضاف إلى شريط الذكر ويُحفظ على هذا الجهاز.</string>
     <string name="tasbih_add_phrase_save">إضافة</string>
+    <string name="tasbih_add_phrase_exists">هذا الذكر موجود بالفعل: %1$s. ستتم إضافته إلى شريط الذكر.</string>
+    <string name="tasbih_add_phrase_similar">يشبه ذكرًا موجودًا: %1$s. عند إظهارهما معًا قد يخلط العدّ الصوتي بينهما.</string>
     <string name="tasbih_count_description">التسبيح، العدد %1$d</string>
     <string name="tasbih_voice_listening">جارٍ الاستماع… قل «%1$s»</string>
     <string name="tasbih_voice_detected">تم التعرف على الذكر (%1$d%%)</string>

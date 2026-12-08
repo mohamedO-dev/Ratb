@@ -9,6 +9,7 @@ import com.ratb.core.model.Zekr
 import com.ratb.data.asr.AsrEngineFactory
 import com.ratb.domain.asr.AsrError
 import com.ratb.domain.asr.AsrEvent
+import com.ratb.domain.asr.AsrSessionConfig
 import com.ratb.domain.asr.AsrStartResult
 import com.ratb.domain.asr.SpeechRecognizerEngine
 import com.ratb.domain.repository.BookRepository
@@ -59,8 +60,8 @@ enum class AzkarVoiceEffect { PASSED, COMPLETED }
 
 /**
  * Category detail with manual counters and an optional continuous voice
- * session. Voice mode listens for the first zekr that still needs repetitions,
- * so the user can recite the whole category hands-free.
+ * session. Voice mode follows whichever zekr is being recited, so the user can
+ * start anywhere in the category and recite it hands-free.
  */
 @HiltViewModel
 class AzkarCategoryViewModel
@@ -155,6 +156,7 @@ constructor(
         if (voiceEnabled) return
         voiceEnabled = true
         restartJob?.cancel()
+        tracker?.clearHighlights()
         voice.update { it.copy(enabled = true, error = null, partial = "", amplitude = 0f) }
         startListening()
     }
@@ -210,7 +212,13 @@ constructor(
             eventJob = viewModelScope.launch { active.events.collect(::onVoiceEvent) }
 
             if (!voiceEnabled) return@launch
-            when (val result = active.start()) {
+            when (
+                val result = active.start(
+                    AsrSessionConfig.Default.copy(
+                        silenceTimeoutMillis = AZKAR_SILENCE_TIMEOUT_MILLIS
+                    )
+                )
+            ) {
                 AsrStartResult.Started -> if (!voiceEnabled) {
                     runCatching { active.cancel() }
                 }
@@ -232,10 +240,10 @@ constructor(
                 }
             }
             is AsrEvent.Partial -> if (voiceEnabled) {
+                handleVoicePartial(event.text)
                 voice.update {
                     it.copy(partial = event.text, isStarting = false, isListening = true)
                 }
-                handleVoicePartial(event.text)
             }
             is AsrEvent.Amplitude -> if (voiceEnabled) {
                 voice.update { it.copy(amplitude = event.level) }
@@ -389,5 +397,11 @@ constructor(
         private const val EFFECT_BUFFER = 8
         private const val RESTART_DELAY_MILLIS = 600L
         private const val CANCEL_TIMEOUT_MILLIS = 2_000L
+
+        /**
+         * Shorter than the 1.5 s engine default so a zekr is finalized and the
+         * next card can start without a long pause after the last word.
+         */
+        private const val AZKAR_SILENCE_TIMEOUT_MILLIS = 1_200L
     }
 }

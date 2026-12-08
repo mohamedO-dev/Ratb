@@ -21,9 +21,9 @@
       reappear after restart.
 - [ ] Import a book, edit a zekr, attach audio, play with repeat.
 - [ ] Azkar home shows the bundled حصن المسلم chapters; opening a category
-      lists its azkar; tapping a card counts and vibrates, and the count
-      completes at the repeat count.
-- [ ] Tasbih: tap counter vibrates on every tap, completes at the target,
+      lists its azkar; tapping a card counts with a vibration and tick, and the
+      count completes at the repeat count with a double feedback.
+- [ ] Tasbih: tap counter vibrates and ticks on every tap, completes at the target,
       starts from zero after an app restart, keeps a separate count per dhikr,
       and resets only the selected dhikr.
 - [ ] A recite check updates progress (the Stats screen no longer exists).

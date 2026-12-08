@@ -5,6 +5,7 @@ import com.ratb.core.arabic.ArabicToken
 import com.ratb.core.arabic.ArabicTokenizer
 import com.ratb.core.arabic.MatchResult
 import com.ratb.core.arabic.MatcherConfig
+import com.ratb.core.arabic.WordStatus
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -18,7 +19,11 @@ internal data class TasbihPhraseMatch(
     val phraseIndex: Int,
     val score: Int,
     val passed: Boolean,
-    val count: Int
+    val count: Int,
+    /** True when the last counted repetition reaches the end of the transcript. */
+    val endsTranscript: Boolean = false,
+    /** True when a longer phrase starts with this phrase. */
+    val canExtend: Boolean = false
 )
 
 /**
@@ -45,6 +50,7 @@ internal data class TasbihPhraseMatch(
  * middle of "لا إله إلا الله وحده لا شريك له له الملك وله الحمد" is not a
  * repetition of the short hamdalah.
  */
+@Suppress("TooManyFunctions") // Matching, counting, and window helpers in one cohesive matcher.
 internal class TasbihVoiceMatcher(
     phrases: List<String>,
     private val matcher: ArabicTextMatcher = ArabicTextMatcher(
@@ -66,16 +72,32 @@ internal class TasbihVoiceMatcher(
     }
 
     /**
+     * Minimum window delta for phrases that extend a shorter dhikr. When the
+     * extension only adds a word or two, a window that loses a word is the
+     * shorter phrase itself ("سبحان الله" would also match "سبحان الله
+     * وبحمده"), so those phrases must keep their full word count. A longer
+     * extension may still drop a word because its window stays clearly longer
+     * than the opening phrase.
+     */
+    private val minWindowDeltas: Map<Int, Int> = candidates.mapNotNull { candidate ->
+        val longestPrefix = candidates
+            .filter { other ->
+                other.tokenCount < candidate.tokenCount &&
+                    candidate.tokens.subList(0, other.tokenCount) == other.tokens
+            }
+            .maxOfOrNull { it.tokenCount }
+            ?: return@mapNotNull null
+        val shortExtension = candidate.tokenCount - longestPrefix <= SHORT_EXTENSION_WORDS
+        candidate.index to if (shortExtension) 0 else -1
+    }.toMap()
+
+    /**
      * Returns null only when there is no transcript to score. With
      * [holdIncompletePrefix], a repetition of a phrase that is the opening of a
      * longer phrase is not counted while it still ends the transcript.
      */
     fun match(transcript: String, holdIncompletePrefix: Boolean = false): TasbihPhraseMatch? {
-        val transcriptTokens = if (transcript.isBlank() || candidates.isEmpty()) {
-            emptyList()
-        } else {
-            ArabicTokenizer.tokenize(transcript)
-        }
+        val transcriptTokens = tokenize(transcript)
         if (transcriptTokens.isEmpty()) return null
 
         val resolved = candidates
@@ -89,10 +111,128 @@ internal class TasbihVoiceMatcher(
                 phraseIndex = it.candidate.index,
                 score = it.score,
                 passed = it.passed,
-                count = it.count
+                count = it.count,
+                endsTranscript = it.lastEnd == transcriptTokens.size,
+                canExtend = extensions[it.candidate.index].orEmpty().isNotEmpty()
             )
         }
     }
+
+    /**
+     * Every phrase with at least one counted repetition, most recently spoken
+     * first. Continuous voice counting uses this instead of [match] so a new
+     * dhikr is picked up from the live partial while the previous one is still
+     * in the same utterance, and each phrase keeps its own repetition count.
+     *
+     * A repetition that lies inside a longer phrase owns no count, so a short
+     * dhikr mentioned within a longer one is not counted on its own. With
+     * [holdIncompletePrefix] a trailing repetition that might still grow into a
+     * longer phrase is left out until a later word confirms it.
+     */
+    fun matchAll(
+        transcript: String,
+        holdIncompletePrefix: Boolean = false
+    ): List<TasbihPhraseMatch> {
+        val transcriptTokens = tokenize(transcript)
+        if (transcriptTokens.isEmpty()) return emptyList()
+
+        val scored = candidates.map { candidate ->
+            val resolved = score(candidate, transcript, transcriptTokens)
+            if (holdIncompletePrefix) {
+                holdIncomplete(resolved, transcriptTokens.size)
+            } else {
+                resolved
+            }
+        }
+        val occurrences = scored.flatMap { match ->
+            match.occurrences.map { occurrence ->
+                ResolvedOccurrence(
+                    phraseIndex = match.candidate.index,
+                    tokenCount = match.candidate.tokenCount,
+                    candidateCount = match.occurrences.size,
+                    occurrence = occurrence
+                )
+            }
+        }
+        // Overlapping windows are decided once: an exact window always beats a
+        // tolerant one, and a longer phrase owns its shorter neighbour. This is
+        // what keeps "سبحان الله" twice from also counting as "سبحان الله
+        // وبحمده", while a fully spoken longer dhikr still wins.
+        val accepted = mutableListOf<ResolvedOccurrence>()
+        occurrences.sortedWith(OCCURRENCE_ORDER).forEach { candidate ->
+            if (accepted.none { it.overlaps(candidate) }) accepted += candidate
+        }
+        return accepted
+            .groupBy { it.phraseIndex }
+            .values
+            .map { group ->
+                val ordered = group.sortedBy { it.occurrence.start }
+                ResolvedMatch(
+                    match = TasbihPhraseMatch(
+                        phraseIndex = ordered.first().phraseIndex,
+                        score = ordered.map { it.occurrence.result.score }.average().roundToInt(),
+                        passed = true,
+                        count = ordered.size,
+                        endsTranscript = ordered.last().occurrence.end == transcriptTokens.size,
+                        canExtend = extensions[ordered.first().phraseIndex].orEmpty().isNotEmpty()
+                    ),
+                    lastEnd = ordered.last().occurrence.end
+                )
+            }
+            .sortedByDescending { it.lastEnd }
+            .map(ResolvedMatch::match)
+    }
+
+    /**
+     * Returns the index of the longer phrase that starts with [phraseIndex] and
+     * whose remaining words open [transcript], or null. This stitches a dhikr
+     * that was split by a pause: after a final counted "سبحان الله", the next
+     * utterance can be just "وبحمده", which does not match the longer phrase on
+     * its own.
+     */
+    fun continuationOf(phraseIndex: Int, transcript: String): Int? {
+        val base = candidates.firstOrNull { it.index == phraseIndex }
+        val tokens = tokenize(transcript)
+        return if (base == null || tokens.isEmpty()) {
+            null
+        } else {
+            val variants = listOf(tokens, joinConjunction(tokens))
+            extensions[phraseIndex].orEmpty().firstNotNullOfOrNull { extender ->
+                val suffix = extender.tokens.drop(base.tokenCount)
+                variants.firstNotNullOfOrNull { variant ->
+                    extender.index.takeIf { completedSuffixEnd(suffix, 0, variant) != null }
+                }
+            }
+        }
+    }
+
+    /**
+     * The recognizer sometimes splits the attached conjunction ("و بحمده"), so
+     * both sides are also tried with that conjunction joined to the next word.
+     */
+    private fun joinConjunction(tokens: List<ArabicToken>): List<ArabicToken> {
+        val words = tokens.map { it.normalized }
+        val joined = joinConjunctionWords(words)
+        return if (joined == words) tokens else tokenize(joined.joinToString(SPACE))
+    }
+
+    private fun joinConjunctionWords(words: List<String>): List<String> =
+        if (words.size > 1 && words.first() == CONJUNCTION) {
+            listOf(CONJUNCTION + words[1]) + words.drop(2)
+        } else {
+            words
+        }
+
+    /** [transcript] with a leading split conjunction re-attached for matching. */
+    fun joinConjunctions(transcript: String): String =
+        joinConjunction(tokenize(transcript)).joinToString(SPACE) { it.normalized }
+
+    private fun tokenize(transcript: String): List<ArabicToken> =
+        if (transcript.isBlank() || candidates.isEmpty()) {
+            emptyList()
+        } else {
+            ArabicTokenizer.tokenize(transcript)
+        }
 
     /**
      * Drops the last repetition when it ends the transcript but the phrase might
@@ -137,23 +277,41 @@ internal class TasbihVoiceMatcher(
         if (candidate.tokenCount == 0) return emptyList()
         val extenders = extensions[candidate.index].orEmpty()
         val results = mutableListOf<Occurrence>()
+        val minDelta = minWindowDeltas[candidate.index] ?: -1
         var index = 0
         while (index < transcriptTokens.size) {
-            val matched = matchAt(candidate, transcriptTokens, index)
+            val matched = matchAt(candidate, transcriptTokens, index, minDelta)
             if (matched == null) {
                 index += 1
                 continue
             }
-            // A longer phrase starting here owns the window: the shorter phrase
-            // is only its opening words, not a repetition of its own.
-            val longerEnd = extenders.firstNotNullOfOrNull { extender ->
-                extendsPhrase(extender, candidate, transcriptTokens, index)
-            }
-            if (longerEnd != null) {
-                index = longerEnd
+            // A tolerant window may swallow a word that belongs to a neighbour
+            // ("الله الحمد لله" for "الحمد لله"), so the occurrence only spans
+            // the words that were actually aligned with the phrase.
+            val alignment = matched.result.alignment
+            val leading = alignment.takeWhile { it.status == WordStatus.EXTRA }.size
+            val trailing = alignment.takeLastWhile { it.status == WordStatus.EXTRA }.size
+            val start = index + leading
+            val end = matched.end - trailing
+            if (start < end) {
+                // A longer phrase starting here owns the window: the shorter
+                // phrase is only its opening words, not a repetition of its own.
+                val longerEnd = extenders.firstNotNullOfOrNull { extender ->
+                    extendsPhrase(extender, candidate, transcriptTokens, start)
+                }
+                if (longerEnd != null) {
+                    index = longerEnd
+                } else {
+                    results += Occurrence(
+                        result = matched.result,
+                        start = start,
+                        end = end,
+                        delta = end - start - candidate.tokenCount
+                    )
+                    index = end
+                }
             } else {
-                results += Occurrence(matched.result, matched.end)
-                index = matched.end
+                index += 1
             }
         }
         return results
@@ -191,20 +349,19 @@ internal class TasbihVoiceMatcher(
         suffix: List<String>,
         suffixStart: Int,
         transcriptTokens: List<ArabicToken>
-    ): Int? {
-        val expected = suffix.joinToString(SPACE)
-        // A recognizer may split the attached conjunction ("و بحمده"), so the
-        // spoken suffix can be one word longer than the written one.
-        return (0..1)
-            .map { extra -> suffixStart + suffix.size + extra }
-            .filter { suffixEnd -> suffixEnd <= transcriptTokens.size }
-            .firstOrNull { suffixEnd ->
-                val spoken = transcriptTokens
-                    .subList(suffixStart, suffixEnd)
-                    .joinToString(separator = SPACE) { it.normalized }
-                matcher.match(expected, spoken).passed
-            }
-    }
+    ): Int? = suffixVariants(suffix)
+        .asSequence()
+        .flatMap { words ->
+            (0..1).asSequence().map { extra -> words to (suffixStart + words.size + extra) }
+        }
+        .filter { (_, suffixEnd) -> suffixEnd <= transcriptTokens.size }
+        .firstOrNull { (words, suffixEnd) ->
+            val spoken = transcriptTokens
+                .subList(suffixStart, suffixEnd)
+                .joinToString(separator = SPACE) { it.normalized }
+            matcher.match(words.joinToString(SPACE), spoken).passed
+        }
+        ?.second
 
     /** Transcript end while the words after the window still start the suffix. */
     private fun startedSuffixEnd(
@@ -213,11 +370,18 @@ internal class TasbihVoiceMatcher(
         transcriptTokens: List<ArabicToken>
     ): Int? {
         val next = transcriptTokens.getOrNull(suffixStart) ?: return null
-        return if (matcher.match(suffix.first(), next.normalized).passed) {
+        val firstWords = suffixVariants(suffix).map { it.first() }.distinct()
+        return if (firstWords.any { matcher.match(it, next.normalized).passed }) {
             transcriptTokens.size
         } else {
             null
         }
+    }
+
+    /** Original suffix words and, when needed, the joined-conjunction variant. */
+    private fun suffixVariants(suffix: List<String>): List<List<String>> {
+        val joined = joinConjunctionWords(suffix)
+        return if (joined == suffix) listOf(suffix) else listOf(suffix, joined)
     }
 
     /**
@@ -263,7 +427,24 @@ internal class TasbihVoiceMatcher(
 
     private data class WindowMatch(val result: MatchResult, val end: Int, val delta: Int)
 
-    private data class Occurrence(val result: MatchResult, val end: Int)
+    private data class Occurrence(
+        val result: MatchResult,
+        val start: Int,
+        val end: Int,
+        val delta: Int = 0
+    )
+
+    private data class ResolvedOccurrence(
+        val phraseIndex: Int,
+        val tokenCount: Int,
+        val candidateCount: Int,
+        val occurrence: Occurrence
+    ) {
+        fun overlaps(other: ResolvedOccurrence): Boolean =
+            occurrence.start < other.occurrence.end && other.occurrence.start < occurrence.end
+    }
+
+    private data class ResolvedMatch(val match: TasbihPhraseMatch, val lastEnd: Int)
 
     private data class PhraseCandidate(
         val index: Int,
@@ -328,10 +509,20 @@ internal class TasbihVoiceMatcher(
         val WINDOW_ORDER: Comparator<WindowMatch> = compareBy<WindowMatch> {
             it.result.score
         }.thenByDescending { abs(it.delta) }
+
+        val OCCURRENCE_ORDER: Comparator<ResolvedOccurrence> =
+            compareBy<ResolvedOccurrence> { abs(it.occurrence.delta) }
+                .thenByDescending { it.tokenCount }
+                .thenByDescending { it.occurrence.result.score }
+                .thenByDescending { it.candidateCount }
+                .thenBy { it.occurrence.start }
     }
 }
 
 private const val TASBIH_PASS_THRESHOLD = 70
+
+/** Extensions this short must keep every word; longer ones may drop one. */
+private const val SHORT_EXTENSION_WORDS = 2
 
 /** Score floor for a window whose word count is one off from the phrase. */
 private const val TASBIH_TOLERANT_THRESHOLD = 60
@@ -339,3 +530,4 @@ private const val TASBIH_TOLERANT_THRESHOLD = 60
 /** Exact length, one word fewer, then one word more. */
 private val WINDOW_DELTAS = intArrayOf(0, -1, 1)
 private const val SPACE = " "
+private const val CONJUNCTION = "و"

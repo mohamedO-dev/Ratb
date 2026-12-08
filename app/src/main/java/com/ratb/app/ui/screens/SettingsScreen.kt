@@ -470,15 +470,17 @@ private fun ReaderDefaultsCard(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HideLevel.entries.forEach { level ->
-                    FilterChip(
-                        selected = settings.defaultHideLevel == level,
-                        onClick = {
-                            onUpdateSettings { it.copy(defaultHideLevel = level) }
-                        },
-                        label = { Text(stringResource(hideLevelLabel(level))) }
-                    )
-                }
+                HideLevel.entries
+                    .filter { it !in SETTINGS_HIDE_LEVELS_EXCLUDED }
+                    .forEach { level ->
+                        FilterChip(
+                            selected = settings.defaultHideLevel == level,
+                            onClick = {
+                                onUpdateSettings { it.copy(defaultHideLevel = level) }
+                            },
+                            label = { Text(stringResource(hideLevelLabel(level))) }
+                        )
+                    }
             }
         }
     }
@@ -489,6 +491,13 @@ private fun themeLabel(mode: ThemeMode): Int = when (mode) {
     ThemeMode.LIGHT -> R.string.theme_light
     ThemeMode.DARK -> R.string.theme_dark
 }
+
+/** Percentage-based concealment levels are only offered inside the reader. */
+private val SETTINGS_HIDE_LEVELS_EXCLUDED = setOf(
+    HideLevel.RANDOM_25,
+    HideLevel.RANDOM_50,
+    HideLevel.RANDOM_75
+)
 
 private fun hideLevelLabel(level: HideLevel): Int = when (level) {
     HideLevel.SHOW_ALL -> R.string.hide_level_show_all
