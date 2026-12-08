@@ -351,6 +351,11 @@ MORNING_EVENING_ADDITIONS: dict[str, dict[str, dict]] = {
     },
 }
 
+# Added adhkar that reuse the exact bundled text of another chapter entry.
+MORNING_EVENING_COPIES: dict[str, dict[str, str]] = {
+    "المساء": {"031": "ch029-003"},
+}
+
 MORNING_EVENING_ORDER: dict[str, list[str]] = {
     "الصباح": [
         "002", "003a", "003b", "003c", "004", "006", "014", "007", "008",
@@ -359,7 +364,7 @@ MORNING_EVENING_ORDER: dict[str, list[str]] = {
         "001", "020", "022", "023",
     ],
     "المساء": [
-        "002", "003a", "003b", "003c", "004", "006", "014", "007", "008",
+        "002", "003a", "003b", "003c", "031", "004", "006", "014", "007", "008",
         "010", "013", "005", "017", "023", "009", "011", "015", "016", "012",
         "021", "022", "024", "025", "026", "027", "019", "028", "018",
         "001", "020",
@@ -369,6 +374,11 @@ MORNING_EVENING_ORDER: dict[str, list[str]] = {
 
 def apply_morning_evening_arrangement(bundle: dict) -> dict:
     """Apply the requested morning/evening card order and added adhkar."""
+    by_key = {
+        zekr["key"]: zekr
+        for chapter in bundle.get("chapters", [])
+        for zekr in chapter.get("azkar", [])
+    }
     for keyword, suffix_order in MORNING_EVENING_ORDER.items():
         chapter = next(
             (
@@ -388,6 +398,10 @@ def apply_morning_evening_arrangement(bundle: dict) -> dict:
         }
         for suffix, payload in MORNING_EVENING_ADDITIONS[keyword].items():
             by_suffix.setdefault(suffix, {**payload, "key": f"{prefix}-{suffix}"})
+        for suffix, source_key in MORNING_EVENING_COPIES.get(keyword, {}).items():
+            source = by_key.get(source_key)
+            if source is not None:
+                by_suffix.setdefault(suffix, {**source, "key": f"{prefix}-{suffix}"})
         chapter["azkar"] = [
             by_suffix[suffix] for suffix in suffix_order if suffix in by_suffix
         ]
@@ -448,7 +462,7 @@ def build(document: dict) -> dict:
                 "Machine-converted from the MIT dataset; not reviewed by a "
                 "qualified reviewer. Release use requires review sign-off."
             ),
-            "contentVersion": 4,
+            "contentVersion": 5,
         },
         "chapters": chapters,
     }

@@ -4,7 +4,7 @@
 
 - The importer, preview/validation flow, transactional writer, search, and
   repository layer are implemented.
-- The full **Hisn al-Muslim bundle (132 chapters, 321 azkar)** ships in
+- The full **Hisn al-Muslim bundle (132 chapters, 322 azkar)** ships in
   `data/src/main/assets/content/` and is seeded once at startup as a read-only
   book (`bundledKey = hisn_al_muslim`). Provenance, checksums, and attribution
   are in [`CONTENT_MANIFEST.md`](CONTENT_MANIFEST.md).

@@ -70,7 +70,7 @@ Bundled azkar are content, not third-party code, and follow the separate gate in
 [`CONTENT_PIPELINE.md`](CONTENT_PIPELINE.md).
 
 The main asset set contains the full Hisn al-Muslim bundle (132 chapters,
-321 azkar) converted from
+322 azkar) converted from
 [`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) (MIT). The
 upstream license text is stored beside the assets at
 `data/src/main/assets/content/hisn_al_muslim.LICENSE.txt`; source commit,

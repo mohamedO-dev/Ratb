@@ -23,7 +23,7 @@ class BundledHisnContentTest {
         val preview = (result as ImportResult.Success).preview
         assertEquals("حصن المسلم", preview.bookTitle)
         assertEquals(132, preview.azkar.map { it.category }.distinct().size)
-        assertEquals(321, preview.azkar.size)
+        assertEquals(322, preview.azkar.size)
         assertTrue(preview.azkar.none { it.arabicText.contains("الشَّيْطَانِ الرَّجِيمِ") })
         assertTrue(
             preview.azkar.none { zekr ->
@@ -72,10 +72,13 @@ class BundledHisnContentTest {
             )
         )
 
+        val eveningKeys = evening.map { it.sourceKey }
         assertEquals(
             listOf("ch028-002", "ch028-003a", "ch028-003b", "ch028-003c"),
             evening.take(4).map { it.sourceKey }
         )
+        // The last two verses of Al-Baqarah follow the three Quls.
+        assertEquals("ch028-031", eveningKeys.getOrNull(4))
         assertEquals(
             listOf("ch028-001", "ch028-020"),
             evening.takeLast(2).map { it.sourceKey }

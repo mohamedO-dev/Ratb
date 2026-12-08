@@ -25,9 +25,12 @@ it does not independently certify textual accuracy.
 
 ## Bundle scope
 
-- **132 chapters, 321 azkar**. The morning (`ch027`) and evening (`ch028`)
+- **132 chapters, 322 azkar**. The morning (`ch027`) and evening (`ch028`)
   chapters are ordered to match a reference arrangement, and six adhkar were
-  added to each from that reference. The remaining chapters keep upstream order.
+  added to each from that reference. The evening chapter also repeats the last
+  two verses of Surat Al-Baqarah (`ch028-031`), copied verbatim from the sleep
+  adhkar (`ch029-003`) with its reference. The remaining chapters keep upstream
+  order.
 - Each zekr keeps the dataset text, repeat count, and hadith reference; existing
   zekr text was not changed or removed by the morning/evening reorder.
 - Editorial rules applied by `tools/build_hisn_bundle.py`:
@@ -55,7 +58,7 @@ it does not independently certify textual accuracy.
 
 | File | SHA-256 |
 |---|---|
-| `data/src/main/assets/content/hisn_al_muslim.json` | `7a6a53b86ee8c08400c0d6db8384d3513657f94d6c534d923376de9b130e9e5f` |
+| `data/src/main/assets/content/hisn_al_muslim.json` | `e7186e6f526f2ab1de59d268ee6e95ba90814845e1508658aee075b9c644e2bf` |
 | `data/src/main/assets/content/hisn_al_muslim.LICENSE.txt` | `65b11add3112689b4a61aa53fb127705522c19eb1a809556a67410e2a335ef00` |
 
 Rebuild command:
@@ -94,4 +97,4 @@ fails, as it must.
 - The seed loader only runs when the book is absent and never overwrites user
   progress. A content update must preserve progress and be offered with a
   content-version notice, not applied silently.
-- `contentVersion` is `4`.
+- `contentVersion` is `5`.
