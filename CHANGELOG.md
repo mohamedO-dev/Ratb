@@ -8,6 +8,69 @@ with a `0.x` line until the first store release. Versions are `0.x.y`; see
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the `versionCode` formula and the
 release steps.
 
+## [Unreleased]
+
+_Nothing yet._
+
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- Evening adhkar now include the last two verses of Surat Al-Baqarah
+  (2:285–286), with the same text and reference as the sleep-adhkar copy. The
+  bundled content version is bumped so existing installs pick the new zekr up.
+- Tasbih voice counting now moves to the next visible dhikr when the current
+  target is reached, so a run continues through the adhkar without a tap. The
+  session keeps listening across silence and manual dhikr switches, and extra
+  repetitions decoded after a target is complete are ignored instead of wrapping
+  the counter.
+- Adding a dhikr now checks the existing list for an identical, prefix, nested,
+  or one-word-different phrase and warns in the add dialog, so overlapping dhikr
+  are known before voice counting starts. An equivalent spelling (tashkeel or a
+  split conjunction) reveals the existing dhikr instead of creating a duplicate.
+- Adhkar voice mode colors the recognized words of the current zekr green one by
+  one, so recitation progress is visible on the card without scrolling or
+  opening the reader.
+
+### Changed
+
+- Counting a repetition now also plays a short tick, and reaching the target
+  plays a double tick, so a count is confirmed without looking at the screen.
+  The paired vibration is slightly stronger, and the tick/target sounds follow
+  the system sound-effects volume.
+- Adhkar voice mode now ends an utterance after 1.2 s of silence instead of
+  1.5 s, so the final transcript arrives and the next zekr can start sooner.
+
+### Fixed
+
+- Adhkar voice mode now follows the zekr being recited even when it is not the
+  next unfinished one: live decodes score every remaining zekr by how much of
+  the spoken words it explains, so starting from the middle of the list moves
+  the target card, the highlight, and the count to that zekr instead of waiting
+  for the utterance to end (and then matching against the wrong card).
+- Adhkar word highlighting no longer moves to the next zekr while the current one
+  is still being recited. A live partial transcript now counts only after its
+  final word is recognized; the utterance-final decode keeps the one-word
+  tolerance for azkar that end with an instruction or reference.
+- Adhkar word highlighting now keeps advancing as the live partial window
+  slides past the opening words. It used to stop on the first words while the
+  rest of the zekr was still being recited. The repetition is now counted when
+  the last word is highlighted, instead of waiting for a whole-text score that
+  a short window of a long zekr can never reach.
+- Adhkar word highlighting keeps earlier words green when a partial transcript
+  is revised, so the recognized region no longer jumps back and forth.
+- Tasbih voice counting now notices a dhikr change from the live partial decode
+  instead of waiting for the silence endpoint, and each phrase keeps its own
+  repetition cursor, so switching never recounts the previous dhikr.
+- The tasbih voice session now ends an utterance after 1 s of silence instead of
+  1.5 s, so the last repetition of a dhikr is confirmed sooner. Recite mode keeps
+  the 1.5 s default.
+- A pause inside a longer dhikr no longer leaves a stray short count behind.
+  When the next utterance continues the phrase (`وبحمده` after `سبحان الله`), the
+  short repetition is rolled back and the longer dhikr is counted once. This
+  works for every prefix pair, including user-added dhikr and a split conjunction,
+  while a separate short dhikr followed by a full longer one still counts both.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
@@ -135,7 +198,8 @@ Nawah ASR engine and the azkar redesign.
 - Whisper was removed entirely; Nawah is the shipped default engine and stored
   Whisper preferences migrate to it.
 
-[Unreleased]: https://github.com/mohamedO-dev/Ratb/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/mohamedO-dev/Ratb/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mohamedO-dev/Ratb/compare/v0.1.0...v0.2.0

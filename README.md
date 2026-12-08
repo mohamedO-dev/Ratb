@@ -10,10 +10,10 @@ The latest release is always on the
 
 | Phone | APK |
 | --- | --- |
-| Most phones (arm64) — recommended | [**Download app-arm64-v8a-release.apk**](https://github.com/mohamedO-dev/Ratb/releases/download/v0.4.0/app-arm64-v8a-release.apk) |
-| Older 32-bit phones | [Download app-armeabi-v7a-release.apk](https://github.com/mohamedO-dev/Ratb/releases/download/v0.4.0/app-armeabi-v7a-release.apk) |
+| Most phones (arm64) — recommended | [**Download app-arm64-v8a-release.apk**](https://github.com/mohamedO-dev/Ratb/releases/download/v0.5.0/app-arm64-v8a-release.apk) |
+| Older 32-bit phones | [Download app-armeabi-v7a-release.apk](https://github.com/mohamedO-dev/Ratb/releases/download/v0.5.0/app-armeabi-v7a-release.apk) |
 
-- Version **0.4.0** — Android **8.0+** (API 26+).
+- Version **0.5.0** — Android **8.0+** (API 26+).
 - The APK includes the full bundled **Hisn al-Muslim** book.
 - Speech recognition is optional; the on-device Nawah model (about 72 MB) is
   downloaded from inside the app.
@@ -40,9 +40,10 @@ blocked.
 
 ## What it does
 
-- **Azkar:** 132 categories and 321 azkar from Hisn al-Muslim, with full text,
+- **Azkar:** 132 categories and 322 azkar from Hisn al-Muslim, with full text,
   repeat count, and hadith reference.
-- **Counting:** tap a card to count with vibration, or count by voice.
+- **Counting:** tap a card to count with vibration and a short tick, or count
+  by voice.
 - **Tasbih:** a large tap counter with a dhikr selector and a separate count for
   each dhikr.
 - **Reader:** font size, tashkeel toggle, night mode, and audio playback for
@@ -101,7 +102,7 @@ Release builds are signed when a gitignored `keystore.properties` exists; see
 ## Bundled content
 
 The Hisn al-Muslim book is bundled in `data/src/main/assets/content/`
-(`contentVersion` 4) and seeded as a read-only book on first launch. It comes
+(`contentVersion` 5) and seeded as a read-only book on first launch. It comes
 from the MIT-licensed
 [`asellam/HisnElMuslim`](https://github.com/asellam/HisnElMuslim) dataset and is
 built with `tools/build_hisn_bundle.py`.
