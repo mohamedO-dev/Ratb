@@ -38,5 +38,15 @@ enum class RatbDestination(
         labelRes = R.string.nav_settings,
         contentDescriptionRes = R.string.cd_settings,
         icon = Icons.Outlined.Settings
-    )
+    );
+
+    fun next(): RatbDestination {
+        val all = entries
+        return all[(ordinal + 1) % all.size]
+    }
+
+    fun previous(): RatbDestination {
+        val all = entries
+        return all[(ordinal - 1 + all.size) % all.size]
+    }
 }

@@ -69,6 +69,9 @@ fun AzkarScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dayPhase = rememberAzkarDayPhase()
+    val groups = androidx.compose.runtime.remember(state.sections) {
+        if (state.sections.isEmpty()) emptyList() else AzkarGroups.group(state.sections)
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -98,6 +101,7 @@ fun AzkarScreen(
 
         azkarGrid(
             state = state,
+            groups = groups,
             dayPhase = dayPhase,
             onGroupClick = onGroupClick,
             onCategoryClick = onCategoryClick
@@ -111,6 +115,7 @@ fun AzkarScreen(
  */
 private fun LazyGridScope.azkarGrid(
     state: AzkarUiState,
+    groups: List<AzkarGroupSection>,
     dayPhase: AzkarDayPhase,
     onGroupClick: (AzkarGroup) -> Unit,
     onCategoryClick: (String) -> Unit
@@ -128,7 +133,6 @@ private fun LazyGridScope.azkarGrid(
             EmptyAzkar()
         }
         else -> {
-            val groups = AzkarGroups.group(state.sections)
             groups.firstOrNull { it.group == AzkarGroup.MORNING_EVENING }?.let { group ->
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     MorningEveningHero(
@@ -152,10 +156,14 @@ private fun LazyGridScope.azkarGrid(
 
             groupHeaderItem(R.string.azkar_sections_header, groups.size)
             items(groups, key = { "group_${it.group.name}" }) { group ->
+                val groupItem = group.group
+                val onClick = androidx.compose.runtime.remember(groupItem, onGroupClick) {
+                    { onGroupClick(groupItem) }
+                }
                 GroupCard(
-                    group = group.group,
+                    group = groupItem,
                     count = group.sections.size,
-                    onClick = { onGroupClick(group.group) }
+                    onClick = onClick
                 )
             }
         }

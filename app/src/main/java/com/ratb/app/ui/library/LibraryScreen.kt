@@ -67,7 +67,9 @@ fun LibraryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<Book?>(null) }
-    val bookTitles = state.books.associate { it.book.id to it.book.title }
+    val bookTitles = remember(state.books) {
+        state.books.associate { it.book.id to it.book.title }
+    }
 
     Box(
         modifier = modifier
@@ -139,13 +141,21 @@ fun LibraryScreen(
                 }
                 state.query.isBlank() -> {
                     items(state.books, key = { it.book.id }) { summary ->
+                        val bookId = summary.book.id
+                        val book = summary.book
+                        val onOpen = remember(bookId, onBookClick) { { onBookClick(bookId) } }
+                        val onEdit = remember(bookId, onEditBook) { { onEditBook(bookId) } }
+                        val onDelete = remember(book) { { pendingDelete = book } }
+                        val onMoveUp = remember(bookId, viewModel) { { viewModel.moveBook(bookId, up = true) } }
+                        val onMoveDown = remember(bookId, viewModel) { { viewModel.moveBook(bookId, up = false) } }
+
                         BookRow(
                             summary = summary,
-                            onOpen = { onBookClick(summary.book.id) },
-                            onEdit = { onEditBook(summary.book.id) },
-                            onDelete = { pendingDelete = summary.book },
-                            onMoveUp = { viewModel.moveBook(summary.book.id, up = true) },
-                            onMoveDown = { viewModel.moveBook(summary.book.id, up = false) }
+                            onOpen = onOpen,
+                            onEdit = onEdit,
+                            onDelete = onDelete,
+                            onMoveUp = onMoveUp,
+                            onMoveDown = onMoveDown
                         )
                     }
                 }

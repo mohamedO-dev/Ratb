@@ -92,10 +92,16 @@ fun TasbihScreen(modifier: Modifier = Modifier, viewModel: TasbihViewModel = hil
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val feedback = rememberCountFeedback()
     val builtInPhrases = stringArrayResource(R.array.tasbih_phrases)
-    val phrases = builtInPhrases.toList() + state.customPhrases
-    val canonicalPhrases =
-        stringArrayResource(R.array.tasbih_phrases_arabic).toList() + state.customPhrases
-    val phrase = phrases.getOrElse(state.phraseIndex) { phrases.first() }
+    val phrases = remember(builtInPhrases, state.customPhrases) {
+        builtInPhrases.toList() + state.customPhrases
+    }
+    val canonicalPhrasesRaw = stringArrayResource(R.array.tasbih_phrases_arabic)
+    val canonicalPhrases = remember(canonicalPhrasesRaw, state.customPhrases) {
+        canonicalPhrasesRaw.toList() + state.customPhrases
+    }
+    val phrase = remember(phrases, state.phraseIndex) {
+        phrases.getOrElse(state.phraseIndex) { phrases.firstOrNull().orEmpty() }
+    }
     val visibleOrder = state.visibleOrder
     val countLabel = stringResource(R.string.tasbih_count_description, state.count)
     val context = LocalContext.current
