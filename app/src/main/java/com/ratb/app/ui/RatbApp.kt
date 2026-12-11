@@ -3,12 +3,16 @@
 package com.ratb.app.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +31,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,8 +45,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -66,6 +74,7 @@ import com.ratb.app.R
 import com.ratb.app.ui.asr.AsrTestScreen
 import com.ratb.app.ui.azkar.AzkarCategoryScreen
 import com.ratb.app.ui.azkar.AzkarCategoryViewModel
+import com.ratb.app.ui.azkar.AzkarGroup
 import com.ratb.app.ui.azkar.AzkarGroupScreen
 import com.ratb.app.ui.azkar.AzkarGroupViewModel
 import com.ratb.app.ui.azkar.AzkarScreen
@@ -87,29 +96,65 @@ import com.ratb.app.ui.tasbih.TasbihScreen
 import com.ratb.app.ui.theme.RatbTheme
 import com.ratb.app.ui.zekr.ZekrEditorScreen
 import com.ratb.core.model.AppSettings
+import kotlinx.coroutines.launch
 
 @Composable
 fun RatbApp(
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isOnboarding = currentRoute == ONBOARDING_ROUTE
-    val isNested = currentRoute != null &&
-        currentRoute !in RatbDestination.entries.map { it.route } &&
+    val isNested = (currentRoute != null) &&
+        (currentRoute !in RatbDestination.entries.map { it.route }) &&
+        (currentRoute != MAIN_PAGER_ROUTE) &&
         !isOnboarding
 
+    val destinations = RatbDestination.entries
+    val initialPage = remember {
+        (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % destinations.size)
+    }
+    val pagerState = rememberPagerState(initialPage = initialPage) { Int.MAX_VALUE }
+    val coroutineScope = rememberCoroutineScope()
+
+    val currentDestination by remember {
+        derivedStateOf { destinations[pagerState.currentPage % destinations.size] }
+    }
+    val activeRoute by remember {
+        derivedStateOf { if (isNested || isOnboarding) currentRoute else currentDestination.route }
+    }
+
     val micAction = remember { MicActionState() }
-    val navigateTo: (RatbDestination) -> Unit = { destination ->
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+
+    val navigateToDestination: (RatbDestination) -> Unit = remember(
+        isNested,
+        destinations,
+        pagerState,
+        coroutineScope,
+        navController
+    ) {
+        { destination ->
+            if (isNested) {
+                navController.popBackStack(MAIN_PAGER_ROUTE, inclusive = false)
             }
-            launchSingleTop = true
-            restoreState = true
+            val currentModulo = pagerState.currentPage % destinations.size
+            val targetModulo = destination.ordinal
+            var diff = targetModulo - currentModulo
+            if (diff > destinations.size / 2) {
+                diff -= destinations.size
+            } else if (diff < -destinations.size / 2) {
+                diff += destinations.size
+            }
+            val targetPage = pagerState.currentPage + diff
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(
+                    page = targetPage,
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+                )
+            }
         }
     }
 
@@ -119,14 +164,18 @@ fun RatbApp(
             bottomBar = {
                 if (!isNested && !isOnboarding) {
                     RatbBottomBar(
-                        currentRoute = currentRoute,
-                        showMic = currentRoute == RatbDestination.TASBIH.route,
+                        currentRoute = activeRoute,
+                        showMic = currentDestination == RatbDestination.TASBIH,
                         micActive = micAction.active,
                         onMicClick = {
                             val action = micAction.action
-                            if (action != null) action() else navigateTo(RatbDestination.TASBIH)
+                            if (action != null) {
+                                action()
+                            } else {
+                                navigateToDestination(RatbDestination.TASBIH)
+                            }
                         },
-                        onNavigate = navigateTo
+                        onNavigate = navigateToDestination,
                     )
                 }
             }
@@ -140,8 +189,9 @@ fun RatbApp(
                     navController = navController,
                     settings = settings,
                     onUpdateSettings = onUpdateSettings,
+                    pagerState = pagerState,
                     startDestination = if (settings.onboardingCompleted) {
-                        RatbDestination.AZKAR.route
+                        MAIN_PAGER_ROUTE
                     } else {
                         ONBOARDING_ROUTE
                     },
@@ -187,7 +237,7 @@ private fun RatbBottomBar(
     micActive: Boolean,
     onMicClick: () -> Unit,
     onNavigate: (RatbDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val barColor = MaterialTheme.colorScheme.surfaceVariant
@@ -196,6 +246,7 @@ private fun RatbBottomBar(
     )
     val destinations = RatbDestination.entries
     val barTop = if (showMic) MIC_OVERHANG else 0.dp
+    val notchPath = remember { Path() }
 
     Box(
         modifier = modifier
@@ -211,31 +262,30 @@ private fun RatbBottomBar(
             val centerX = size.width / 2f
             val halfNotch = NOTCH_WIDTH.toPx() / 2f
             val notchBottom = top + NOTCH_DEPTH.toPx()
-            val path = Path().apply {
-                moveTo(0f, top)
-                lineTo(centerX - halfNotch, top)
-                cubicTo(
-                    centerX - halfNotch + 16.dp.toPx(),
-                    top,
-                    centerX - halfNotch + 13.dp.toPx(),
-                    notchBottom,
-                    centerX,
-                    notchBottom
-                )
-                cubicTo(
-                    centerX + halfNotch - 13.dp.toPx(),
-                    notchBottom,
-                    centerX + halfNotch - 16.dp.toPx(),
-                    top,
-                    centerX + halfNotch,
-                    top
-                )
-                lineTo(size.width, top)
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-                close()
-            }
-            drawPath(path, barColor)
+            notchPath.rewind()
+            notchPath.moveTo(0f, top)
+            notchPath.lineTo(centerX - halfNotch, top)
+            notchPath.cubicTo(
+                centerX - halfNotch + 16.dp.toPx(),
+                top,
+                centerX - halfNotch + 13.dp.toPx(),
+                notchBottom,
+                centerX,
+                notchBottom
+            )
+            notchPath.cubicTo(
+                centerX + halfNotch - 13.dp.toPx(),
+                notchBottom,
+                centerX + halfNotch - 16.dp.toPx(),
+                top,
+                centerX + halfNotch,
+                top
+            )
+            notchPath.lineTo(size.width, top)
+            notchPath.lineTo(size.width, size.height)
+            notchPath.lineTo(0f, size.height)
+            notchPath.close()
+            drawPath(notchPath, barColor)
         }
 
         Row(
@@ -288,7 +338,7 @@ private fun RatbBottomBar(
 private fun RowScope.RatbNavItem(
     destination: RatbDestination,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
     val iconTint = if (selected) {
         MaterialTheme.colorScheme.onSecondaryContainer
@@ -344,36 +394,105 @@ private fun RowScope.RatbNavItem(
 }
 
 @Composable
+private fun RatbMainPager(
+    navController: NavHostController,
+    settings: AppSettings,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    pagerState: PagerState,
+    modifier: Modifier = Modifier,
+) {
+    val destinations = RatbDestination.entries
+    val onAzkarGroupClick = remember(navController) {
+        { group: AzkarGroup -> navController.navigate(RatbRoutes.azkarGroup(group.name)) }
+    }
+    val onAzkarCategoryClick = remember(navController) {
+        { categoryKey: String -> navController.navigate(RatbRoutes.azkarCategory(categoryKey)) }
+    }
+    val onBookClick = remember(navController) {
+        { bookId: String -> navController.navigate(RatbRoutes.book(bookId)) }
+    }
+    val onAddBook = remember(navController) {
+        { navController.navigate(RatbRoutes.bookEditor()) }
+    }
+    val onEditBook = remember(navController) {
+        { bookId: String -> navController.navigate(RatbRoutes.bookEditor(bookId)) }
+    }
+    val onImport = remember(navController) {
+        { navController.navigate(RatbRoutes.IMPORT) }
+    }
+    val onOpenAsrTest = remember(navController) {
+        { navController.navigate(RatbRoutes.ASR_TEST) }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        key = { page -> page },
+        beyondViewportPageCount = 1,
+        modifier = modifier
+    ) { page ->
+        when (destinations[page % destinations.size]) {
+            RatbDestination.AZKAR -> {
+                AzkarScreen(
+                    onGroupClick = onAzkarGroupClick,
+                    onCategoryClick = onAzkarCategoryClick
+                )
+            }
+            RatbDestination.LIBRARY -> {
+                LibraryScreen(
+                    onBookClick = onBookClick,
+                    onAddBook = onAddBook,
+                    onEditBook = onEditBook,
+                    onImport = onImport
+                )
+            }
+            RatbDestination.TASBIH -> {
+                TasbihScreen()
+            }
+            RatbDestination.SETTINGS -> {
+                SettingsScreen(
+                    settings = settings,
+                    onUpdateSettings = onUpdateSettings,
+                    onOpenAsrTest = onOpenAsrTest
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun RatbNavHost(
     navController: NavHostController,
     settings: AppSettings,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    pagerState: PagerState,
     startDestination: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier
+        modifier = modifier,
+        enterTransition = { slideInHorizontally(initialOffsetX = { it }) + fadeIn() },
+        exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() },
+        popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) + fadeIn() },
+        popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) + fadeOut() }
     ) {
         composable(ONBOARDING_ROUTE) {
             OnboardingScreen(
                 onStart = {
                     onUpdateSettings { it.copy(onboardingCompleted = true) }
-                    navController.navigate(RatbDestination.AZKAR.route) {
+                    navController.navigate(MAIN_PAGER_ROUTE) {
                         popUpTo(ONBOARDING_ROUTE) { inclusive = true }
                     }
                 }
             )
         }
-        composable(RatbDestination.AZKAR.route) {
-            AzkarScreen(
-                onGroupClick = { group ->
-                    navController.navigate(RatbRoutes.azkarGroup(group.name))
-                },
-                onCategoryClick = { categoryKey ->
-                    navController.navigate(RatbRoutes.azkarCategory(categoryKey))
-                }
+        composable(MAIN_PAGER_ROUTE) {
+            RatbMainPager(
+                navController = navController,
+                settings = settings,
+                onUpdateSettings = onUpdateSettings,
+                pagerState = pagerState
             )
         }
         composable(
@@ -404,32 +523,6 @@ private fun RatbNavHost(
                     navController.navigate(RatbRoutes.reader(bookId, zekrId))
                 },
                 zekrFontSizeSp = settings.zekrFontSizeSp
-            )
-        }
-        composable(RatbDestination.LIBRARY.route) {
-            LibraryScreen(
-                onBookClick = { bookId ->
-                    navController.navigate(RatbRoutes.book(bookId))
-                },
-                onAddBook = {
-                    navController.navigate(RatbRoutes.bookEditor())
-                },
-                onEditBook = { bookId ->
-                    navController.navigate(RatbRoutes.bookEditor(bookId))
-                },
-                onImport = {
-                    navController.navigate(RatbRoutes.IMPORT)
-                }
-            )
-        }
-        composable(RatbDestination.TASBIH.route) {
-            TasbihScreen()
-        }
-        composable(RatbDestination.SETTINGS.route) {
-            SettingsScreen(
-                settings = settings,
-                onUpdateSettings = onUpdateSettings,
-                onOpenAsrTest = { navController.navigate(RatbRoutes.ASR_TEST) }
             )
         }
         composable(RatbRoutes.ASR_TEST) {
@@ -519,6 +612,7 @@ private fun RatbNavHost(
 }
 
 private const val ONBOARDING_ROUTE = "onboarding"
+private const val MAIN_PAGER_ROUTE = "main_pager"
 private val BACK_BUTTON_SPACE = 48.dp
 
 private val BOTTOM_BAR_HEIGHT = 80.dp
